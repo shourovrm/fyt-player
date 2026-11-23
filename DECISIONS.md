@@ -12,6 +12,7 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- Next release: "what's new" page after an update (ui.md Open items). Asked 2026-11-23, deliberately not in v0.4.0.
 - 2026-11-23 v0.4.0 (A059 runs the RELEASE build, so no run-as trace: read Settings > Playback log): search box rework + Back
   through earlier searches (ui.md); 50 s buffer, media3 transport retries, exact resume after an error (playback.md). Also: Shorts park the minimised video; Auto quality is adaptive
   (step down and up device-verified through a throttling proxy). Open: FGS crash, rebuffer classification.

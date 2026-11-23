@@ -240,6 +240,7 @@ screen. Detail page has a Like/Save/Download/Share/Queue action row; video/short
 `Channel · views · age` meta line (`shortAge()` display transform, pass-through on unknown text).
 
 ## Open items
+- 2026-11-23 planned for the release after v0.4.0 (user request, not started): a "what's new" page shown once after an update is installed, listing that version's features, closed with OK. Undecided: where the text comes from (written per release vs. the GitHub release notes) and how "first start after an update" is detected (a stored last-seen versionCode would do).
 - Feed swap after a refresh can move cards under the finger (one swap, ~7 s after start on A059); watch for complaints before adding a 'new videos' prompt.
 - V4 unverified: dark theme, landscape side rail, font scale 1.3, 360 dp phones (grid card title width).
 
