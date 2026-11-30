@@ -295,7 +295,9 @@ internal fun ShortsPager(
             captionBottomPadding = CAPTIONS_AT_TOP,
         )
         VerticalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            val ref = items[page]
+            val listed = items[page]
+            // The session's copy has the channel its resolve found; search and Similar list none.
+            val ref = playerState.queue.find { it.pageUrl == listed.pageUrl } ?: listed
             // Read state.index (collected above), not a mirrored copy: which page is "live" must
             // never lag a frame behind the session or the wrong clip's title flashes.
             ShortsPage(

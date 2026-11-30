@@ -2,6 +2,12 @@
 
 ## Current state
 
+2026-11-30 (emulator-verified, release build: search shelf, two swipes, Home shelf, channel tap; Similar shelf NOT run, no
+shelf on the test video): a Short listed without a channel (search, Similar, Home topics) shows the one its resolve found.
+`withResolvedChannel` fills only a missing `uploaderUrl`, in `startAt` and `prefetchNext` (published early, so the name is
+there mid-swipe); `ShortsPager` draws the session's copy of the clip. No extra request. A downloaded Short plays without a
+resolve, so it still shows no channel when its listing had none.
+
 2026-11-20 (device-verified A059, 29 channels, Wi-Fi + VPN): the feed is saved to `shorts_feed.json`
 (`FyiApp.shortsFeedCache`, the Home `FeedCache` class, 240 clips) and shown at once on the next start; the
 refresh keeps what is on screen and swaps once when every channel has answered (only an empty screen fills

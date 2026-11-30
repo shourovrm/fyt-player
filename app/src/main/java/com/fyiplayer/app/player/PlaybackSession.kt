@@ -1146,7 +1146,8 @@ object PlaybackSession {
             val item = resolveItem(i, ref) ?: return@launch
             // A bare ref (opened from a link) has no title until the resolve: take the resolved
             // one, or the notification and mini player stay blank.
-            val playRef = item.resolved.ref.takeIf { ref.title.isBlank() && it.pageUrl == ref.pageUrl } ?: ref
+            val playRef = item.resolved.ref.takeIf { ref.title.isBlank() && it.pageUrl == ref.pageUrl }
+                ?: withResolvedChannel(ref, item.resolved.ref)
             if (playRef !== ref) updateCurrentMeta(playRef)
             val source = MediaItemFactory.createOnIo(item.selection, playRef, item.resolved.captions)
             // The source starts AT the resume point. Seeking after prepare() let playback begin
@@ -1409,9 +1410,13 @@ object PlaybackSession {
             val item = resolveItem(n, ref) ?: return@launch
             // the queue may have moved on while this was resolving
             if (index != startedAt || window.size != 1 || window[0] != index) return@launch
-            val source = MediaItemFactory.createOnIo(item.selection, ref, item.resolved.captions)
+            val playRef = withResolvedChannel(ref, item.resolved.ref)
+            val source = MediaItemFactory.createOnIo(item.selection, playRef, item.resolved.captions)
             // the queue may have moved on while a SABR source was opening its session
             if (index != startedAt || window.size != 1 || window[0] != index) return@launch
+            // Published now, not on advance, so the next Short shows its channel during the swipe.
+            queue = queue.toMutableList().also { it[n] = playRef }
+            _state.update { it.copy(queue = queue) }
             prepared = item
             window = window + n
             player.addMediaSource(source)
@@ -1843,3 +1848,10 @@ internal fun sponsorSkipGuardAfter(lastSkippedSegmentStart: Long?, positionMs: L
  *  policy is unit-testable without ExoPlayer. */
 internal fun carryOverCaptionSelection(previous: String?, isSameItem: Boolean): String? =
     previous.takeIf { isSameItem }
+
+/** [ref] with the channel found by its resolve. Shorts in search and Similar are listed without
+ *  one. A channel the listing did carry is kept. */
+internal fun withResolvedChannel(ref: VideoRef, resolved: VideoRef): VideoRef {
+    if (!ref.uploaderUrl.isNullOrBlank() || resolved.uploaderUrl.isNullOrBlank()) return ref
+    return ref.copy(uploader = resolved.uploader, uploaderUrl = resolved.uploaderUrl)
+}
