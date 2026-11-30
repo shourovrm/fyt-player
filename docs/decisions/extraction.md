@@ -11,8 +11,11 @@ Playback gave up after ONE immediate re-resolve; now three (playback.md). Loadin
 attempts) though no loading failure was in the trace. Expect the 16:00 kind to recover unseen and the 15:56 kind to
 still end in the error, ~25 s later. Next: the debug trace names the real exception class. `SocketException` ("Connection reset") counts as transport in both
 classifiers; before it showed "Not supported yet." unretried. Next report: read the debug build's trace (build.md).
-Upstream extractor main is 33 commits past our base 1a09d20e (v5.6.0 betas; YouTube fixes f861b436, fb9413ca,
-c9893e53; b7a167e3 refactors the anti-bot exceptions `NewPipeErrors` maps). Not rebased yet.
+Checked 2026-11-30: upstream extractor main (GitHub 8fa38a4f) is 44 commits past our base 1a09d20e; v5.6.0 = e9818f8e
+(2026-11-20) is 38 past it. YouTube fixes f861b436, fb9413ca, c9893e53; b7a167e3 refactors the anti-bot exceptions
+`NewPipeErrors` maps. Not rebased yet. Our patches and v5.6.0 both touch build.gradle, YoutubeSearchExtractor,
+YoutubeStreamExtractor, StreamExtractor, StreamInfo. Upstream 72d83fd4 "channel name is empty for shorts in search" only
+returns the fixed text "YouTube Shorts" with no URL: keep `withResolvedChannel`, which replaces it. Codeberg main stops at v5.6.0.
 
 2026-11-06: the extractor is now the submodule `third_party/PipePipeExtractor` = fork `shourovrm/pipe-extractor-patched`
 branch `patched` (upstream 1a09d20e + our patch commits; tubepipe pins the same commit). 2026-11-12: pin moved to
