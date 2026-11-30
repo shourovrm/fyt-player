@@ -12,6 +12,8 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- 2026-11-30 v0.4.1 (device-verified A059, which is back on the DEBUG build): extractor v5.6.0 (extraction.md), channel on Shorts
+  from search (shorts.md), playlist badge, Shorts-only channel pages load (ui.md). Open: Shorts opened from Similar not run; tubepipe pin.
 - Next release: "what's new" page after an update (ui.md Open items). Asked 2026-11-23, deliberately not in v0.4.0.
 - 2026-11-23 v0.4.0 (A059 runs the RELEASE build, so no run-as trace: read Settings > Playback log): search box rework + Back
   through earlier searches (ui.md); 50 s buffer, media3 transport retries, exact resume after an error (playback.md). Also: Shorts park the minimised video; Auto quality is adaptive
@@ -19,9 +21,7 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - 2026-11-20 v0.3.9: player bottom row 36 dp above the seek line with 20 dp glyphs; resume pill = small "Resume" in the
   dot's colour, centred over the dot (device-verified A059 portrait, light). Fullscreen and dark theme not looked at. See playback.md.
 - 2026-11-20 v0.3.8: more transport retries before "No connection" (loading 1/2/4 s, playback 0/2/5 s). v0.3.7 trace: media host stalls
-  10-70 s on stable Wi-Fi, reason unknown; fix NOT verified against a real stall. Phone runs the debug build: on the next error read `playback_trace.txt` via run-as (build.md).
-  Extractor rebase onto v5.6.0 (38 commits; main is 44) still open (extraction.md).
-- 2026-11-20 v0.3.7: ⌄ minimise lands on the last static page; mini player restores the Detail chain;
+  10-70 s on stable Wi-Fi, reason unknown; fix NOT verified against a real stall. Phone runs the debug build: on the next error read `playback_trace.txt` via run-as (build.md).- 2026-11-20 v0.3.7: ⌄ minimise lands on the last static page; mini player restores the Detail chain;
   Back skips videos while minimised (device-verified A059 except the Shorts-pager path). See playback.md.
 - 2026-11-20 v0.3.6: comment avatars + commenter channel, link-coloured chapter times, one-row channel header with
   picture, Library opens on Channels with pictures (memory-only `ChannelAvatars`). Dark theme only verified. See ui.md.
