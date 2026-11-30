@@ -53,11 +53,11 @@ internal fun mapNewPipeError(e: Exception): ExtractionError = when (e) {
     else -> ExtractionError.Unsupported("unknown newpipe failure", logged(e))
 }
 
-// Reason is read from the exception class, not its message. AntiBotException is tested before
-// ReCaptchaException in case the fork derives one from the other.
+// Reason is read from the exception class, not its message. ReCaptchaException extends
+// AntiBotException, so it is tested first or a rate limit would read as a bot check.
 private fun wallReason(e: Exception): AccessChallengeReason = when (e) {
-    is AntiBotException -> AccessChallengeReason.BOT_CHECK
     is ReCaptchaException -> AccessChallengeReason.RATE_LIMIT
+    is AntiBotException -> AccessChallengeReason.BOT_CHECK
     is AgeRestrictedContentException -> AccessChallengeReason.AGE_RESTRICTION
     is NeedLoginException -> AccessChallengeReason.LOGIN_REQUIRED
     is GeographicRestrictionException -> AccessChallengeReason.GEO_BLOCK

@@ -423,7 +423,8 @@ private fun StreamInfoItem.toVideoRef(): VideoRef? {
         title = name,
         thumbnailUrl = thumbnailUrl,
         durationSeconds = duration.takeIf { it > 0 }?.toInt(),
-        uploader = uploaderName,
+        // The extractor says "" when it does not know the channel; null leaves it off the meta line.
+        uploader = uploaderName?.takeIf { it.isNotBlank() },
         uploaderUrl = uploaderUrl,
         viewCountText = compactCount(viewCount)?.let { "$it views" },
         uploadedText = englishAge(uploadDate) ?: textualUploadDate,
@@ -475,7 +476,7 @@ private fun PlaylistInfoItem.toPlaylistVideoRef(): VideoRef? {
         remoteId = pageUrl,
         title = name,
         thumbnailUrl = thumbnailUrl,
-        uploader = uploaderName,
+        uploader = uploaderName?.takeIf { it.isNotBlank() },
         viewCountText = streamCount.takeIf { it > 0 }?.let { "$it videos" },
         kind = ResultKind.PLAYLIST,
     )

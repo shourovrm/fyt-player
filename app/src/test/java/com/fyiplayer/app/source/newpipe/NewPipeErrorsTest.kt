@@ -1,10 +1,14 @@
 package com.fyiplayer.app.source.newpipe
 
+import com.fyiplayer.app.core.AccessChallengeReason
 import com.fyiplayer.app.core.ExtractionError
 import java.io.IOException
 import java.net.SocketTimeoutException
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.extractor.exceptions.AntiBotLoginRequiredException
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 
 class NewPipeErrorsTest {
 
@@ -27,5 +31,17 @@ class NewPipeErrorsTest {
         val e = mapNewPipeError(IOException("parse junk"))
         assertTrue(e !is ExtractionError.Network)
         assertTrue(e is ExtractionError.Unsupported)
+    }
+
+    @Test
+    fun rateLimitIsNotABotCheck() {
+        val e = mapNewPipeError(ReCaptchaException("429", "https://www.youtube.com/"))
+        assertEquals(AccessChallengeReason.RATE_LIMIT, (e as ExtractionError.AccessChallenge).reason)
+    }
+
+    @Test
+    fun signInToConfirmIsABotCheck() {
+        val e = mapNewPipeError(AntiBotLoginRequiredException(0, "Sign in to confirm"))
+        assertEquals(AccessChallengeReason.BOT_CHECK, (e as ExtractionError.AccessChallenge).reason)
     }
 }
