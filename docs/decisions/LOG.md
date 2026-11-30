@@ -342,3 +342,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-11-23 | Shorts park the minimised video and give it back paused | user: could not start a Short with a video in the mini player; YouTube keeps it paused
 2026-11-23 | Auto quality adapts through media3 (ladder in the DASH manifest), badge stays "Auto", sheet says "Auto (720p)" | user: drop quality only on Auto, no flapping, badge with the height is too wide
 2026-11-30 | Shorts take a missing channel from the playback resolve, not from a detail() call | the resolve already has it, so it costs no request; search and Similar lockups carry no channel
+2026-11-30 | Playlist search results get an icon + "Playlist" thumbnail badge | user: playlists were hard to tell from videos

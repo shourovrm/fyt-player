@@ -103,6 +103,7 @@ private fun VideoGridThumbnail(ref: VideoRef, shape: Shape) {
         }
         // LIVE and UPCOMING take the corner over a duration: neither is a fixed-length clip yet.
         when {
+            ref.kind == ResultKind.PLAYLIST -> PlaylistBadge()
             ref.isLive -> VideoGridBadge(
                 stringResource(R.string.state_live),
                 background = MaterialTheme.colorScheme.error,

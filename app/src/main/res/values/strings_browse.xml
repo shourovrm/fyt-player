@@ -23,6 +23,7 @@
     <!-- results -->
     <string name="results_end">No more videos.</string>
     <string name="results_load_more">Load more</string>
+    <string name="results_playlist">Playlist</string>
     <string name="results_subscribers">%1$s subscribers</string>
 
     <!-- update -->

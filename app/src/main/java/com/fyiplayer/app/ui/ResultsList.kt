@@ -232,9 +232,9 @@ internal fun ResultRow(
                 AsyncImage(model = thumb, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
             // isLive/isUpcoming take the corner over a duration -- neither is a fixed-length clip
-            // yet, so a "12:34" badge would be a lie. Playlist rows carry no durationSeconds at
-            // all (no VideoRef shape fits one), so they fall through with no badge, correctly.
+            // yet, so a "12:34" badge would be a lie.
             when {
+                ref.kind == ResultKind.PLAYLIST -> PlaylistBadge()
                 ref.isLive -> CornerBadge(stringResource(R.string.state_live), background = MaterialTheme.colorScheme.error, color = MaterialTheme.colorScheme.onError)
                 ref.isUpcoming -> CornerBadge(stringResource(R.string.state_upcoming), background = MaterialTheme.fyiExtras.videoScrim, color = MaterialTheme.fyiExtras.onVideo)
                 ref.durationSeconds != null -> CornerBadge(formatDuration(ref.durationSeconds), background = MaterialTheme.fyiExtras.videoScrim, color = MaterialTheme.fyiExtras.onVideo)
