@@ -223,11 +223,13 @@ class ChannelViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** The tab just hidden out from under the user -- land on the first tab still standing. */
+    /** The tab just hidden out from under the user -- land on the first tab still standing, and
+     *  load it: a Shorts-only channel otherwise opens on a blank page. */
     private fun fallBackIfSelected(droppedTab: ChannelTab) {
+        val listing = loadedFor ?: return
         val cur = selected
         if (cur is ChannelUiTab.Content && cur.tab == droppedTab) {
-            selected = availableTabs.firstOrNull()?.let { ChannelUiTab.Content(it) } ?: ChannelUiTab.Search
+            selectTab(listing, availableTabs.firstOrNull()?.let { ChannelUiTab.Content(it) } ?: ChannelUiTab.Search)
         }
     }
 
