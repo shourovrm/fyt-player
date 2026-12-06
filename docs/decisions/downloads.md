@@ -3,6 +3,7 @@
 ## Current state
 
 - 2026-12-06 (unit-tested; NOT re-downloaded on device): `muxCompatibleAudio` swaps a codec-incompatible audio only for one of the SAME `audioTrackId` (or the original track when the selector id is unknown), else returns null and the download fails loudly. It picked the best bitrate across every language and saved a dub ("AI Agents for Beginners" came out non-English). Existing files keep their audio: re-download them.
+- 2026-12-06 (device-verified A059 debug): Downloads top bar has Shuffle all next to Play all; the selection bar has Play, Shuffle, Add to playlist (+, existing `SavePlaylistSheet`) and Delete. A playlist of downloads plays the files (the session prefers a download for any page URL). Adding to a playlist not run end to end (no test data written).
 
 2026-10-29 (0.2.31 fix, built-unverified on device): a YouTube resolve with no downloadable video or audio track (made-for-kids, SABR only) falls back to the bundled yt-dlp engine (`resolveWithEngine`, `shouldFallBackToEngine`). Options carry an `engine:` formatId prefix so runDownload takes the engine route; playback untouched. Device-verified on the engine alone: 144p-1080p for XqZsoesa55w, 1080p download+merge ~43 s after a ~17-24 s lookup.
 

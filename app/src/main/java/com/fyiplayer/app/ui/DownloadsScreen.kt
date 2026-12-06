@@ -29,11 +29,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -70,10 +72,13 @@ import com.fyiplayer.app.R
 import com.fyiplayer.app.core.VideoRef
 import com.fyiplayer.app.data.repo.DownloadItem
 import com.fyiplayer.app.data.repo.DownloadState
+import com.fyiplayer.app.data.repo.PlaylistRepository
 import com.fyiplayer.app.data.repo.youtubeThumbnailFor
 import com.fyiplayer.app.download.DownloadProgress
 import com.fyiplayer.app.download.DownloadQueue
+import com.fyiplayer.app.player.LabelledIconButton
 import com.fyiplayer.app.player.PlaybackSession
+import com.fyiplayer.app.player.ShuffleGlyph
 import com.fyiplayer.app.ui.theme.NumeralFontFamily
 import com.fyiplayer.app.ui.theme.Radius
 import com.fyiplayer.app.ui.theme.Sizes
@@ -104,6 +109,10 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
     var menuTarget by remember { mutableStateOf<DownloadItem?>(null) }
     var removeTarget by remember { mutableStateOf<DownloadItem?>(null) }
     var confirmDeleteSelected by remember { mutableStateOf(false) }
+    // Selected downloads waiting for the Add to playlist sheet; null while it is closed.
+    var addToPlaylist by remember { mutableStateOf<List<VideoRef>?>(null) }
+    val app = rememberFyiApp()
+    val playlists = remember { PlaylistRepository(app.database.playlistDao(), app.database.playlistItemDao()) }
     // Page URLs of selected finished rows. Saved so a rotation keeps the selection.
     var selection by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
     val selecting = selection.isNotEmpty()
@@ -132,6 +141,18 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
                         }) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.downloads_play_selected))
                         }
+                        LabelledIconButton(label = stringResource(R.string.downloads_shuffle_selected), onClick = {
+                            val refs = selectedInOrder(completedVideos, selection)
+                            selection = emptySet()
+                            if (refs.isNotEmpty()) PlaybackSession.play(refs.shuffled(), 0, queueTitle = downloadsTitle)
+                        }) {
+                            ShuffleGlyph(tint = LocalContentColor.current)
+                        }
+                        LabelledIconButton(label = stringResource(R.string.action_add_to_playlist), onClick = {
+                            addToPlaylist = selectedInOrder(completedVideos, selection)
+                        }) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                        }
                         IconButton(onClick = { confirmDeleteSelected = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = pluralStringResource(R.plurals.downloads_delete_files, selection.size))
                         }
@@ -142,6 +163,12 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
                     title = { Text(downloadsTitle) },
                     actions = {
                         if (completed.isNotEmpty()) {
+                            LabelledIconButton(
+                                label = stringResource(R.string.downloads_shuffle_all),
+                                onClick = { PlaybackSession.play(completedVideos.shuffled(), 0, queueTitle = downloadsTitle) },
+                            ) {
+                                ShuffleGlyph(tint = LocalContentColor.current)
+                            }
                             IconButton(onClick = { PlaybackSession.play(completedVideos, 0, queueTitle = downloadsTitle) }) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.downloads_play_all))
                             }
@@ -208,6 +235,9 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
         )
     }
 
+    addToPlaylist?.let { refs ->
+        SavePlaylistSheet(refs = refs, playlists = playlists, onDismiss = { addToPlaylist = null; selection = emptySet() })
+    }
     if (confirmDeleteSelected) {
         val selected = completed.filter { it.ref.pageUrl in selection }
         val someFilesNotDeletedMessage = stringResource(R.string.downloads_delete_some_failed)

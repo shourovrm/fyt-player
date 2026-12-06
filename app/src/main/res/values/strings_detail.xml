@@ -136,6 +136,8 @@
     <string name="downloads_title">Downloads</string>
     <string name="downloads_play_all">Play all</string>
     <string name="downloads_play_selected">Play selected</string>
+    <string name="downloads_shuffle_all">Shuffle all</string>
+    <string name="downloads_shuffle_selected">Shuffle selected</string>
     <string name="downloads_empty_title">No downloads yet.</string>
     <string name="downloads_remove_title">Remove download</string>
     <string name="downloads_remove_keep_file">Remove from list</string>
