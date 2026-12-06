@@ -111,8 +111,8 @@ data class PlayerState(
     // False from the moment an item becomes current until its first frame hits the surface --
     // the window where the player's shutter is black. Shorts pages cover it with the thumbnail.
     val firstFrameRendered: Boolean = false,
-    /** The current item plays from its finished download, not a stream. */
-    val playingDownload: Boolean = false,
+    /** Where the current item plays from; null when it has no finished download to choose. */
+    val source: PlaybackSource? = null,
 )
 
 /** Position/duration only, ticked every 500ms by [PlaybackSession.tickPosition] -- split out of
@@ -1190,7 +1190,7 @@ object PlaybackSession {
             _state.update {
                 it.copy(
                     current = playRef, firstFrameRendered = false, index = i, queueSize = queue.size, queue = queue, error = null,
-                    selectedHeight = item.height, qualityIsAuto = !item.downloaded, availableHeights = availableHeightsOf(item.resolved.formats), playingDownload = item.downloaded,
+                    selectedHeight = item.height, qualityIsAuto = !item.downloaded, availableHeights = availableHeightsOf(item.resolved.formats), source = sourceOf(item.downloaded, ref.pageUrl),
                     availableCaptions = orderCaptions(item.resolved.captions, item.resolved.formats), selectedCaptionLanguage = language,
                     availableAudioTracks = audioTrackOptionsOf(item.resolved.formats),
                     selectedAudioTrackId = audioTrackIdOf(item.selection),
@@ -1348,13 +1348,21 @@ object PlaybackSession {
         }
     }
 
-    /** Plays the current item from its stream although it is downloaded (the Quality sheet's
-     *  Stream row). Holds until the next [play]. */
-    fun streamCurrent() {
+    /** Plays the current, downloaded item from [source] (the Quality sheet's Downloaded / Online
+     *  switch), keeping the position. Online holds until the next [play]. */
+    fun switchSource(source: PlaybackSource) {
         ensureInit()
         val ref = queue.getOrNull(index) ?: return
-        streamInsteadOf = ref.pageUrl
+        streamInsteadOf = if (source == PlaybackSource.ONLINE) ref.pageUrl else null
         retryCurrent()
+    }
+
+    /** Only an item with a finished download has a source to choose: the file, or streaming it
+     *  because [switchSource] asked to. */
+    private fun sourceOf(downloaded: Boolean, pageUrl: String): PlaybackSource? = when {
+        downloaded -> PlaybackSource.DOWNLOAD
+        pageUrl == streamInsteadOf -> PlaybackSource.ONLINE
+        else -> null
     }
 
     /** Puts [error] on screen for [i], but only if [i] is still the item being loaded. */
@@ -1376,7 +1384,7 @@ object PlaybackSession {
         _state.update {
             it.copy(
                 current = ref, firstFrameRendered = false, index = i, queueSize = queue.size, queue = queue,
-                error = error, availableHeights = emptyList(), availableCaptions = emptyList(), playingDownload = false,
+                error = error, availableHeights = emptyList(), availableCaptions = emptyList(), source = null,
                 availableAudioTracks = emptyList(), selectedAudioTrackId = null,
             )
         }
@@ -1452,7 +1460,7 @@ object PlaybackSession {
         _state.update {
             it.copy(
                 current = ref, firstFrameRendered = if (resetFirstFrame) false else it.firstFrameRendered, index = item.queueIndex, queueSize = queue.size, queue = queue, error = null,
-                selectedHeight = item.height, qualityIsAuto = !item.downloaded, availableHeights = availableHeightsOf(item.resolved.formats), playingDownload = item.downloaded,
+                selectedHeight = item.height, qualityIsAuto = !item.downloaded, availableHeights = availableHeightsOf(item.resolved.formats), source = sourceOf(item.downloaded, ref.pageUrl),
                 availableCaptions = orderCaptions(item.resolved.captions, item.resolved.formats), selectedCaptionLanguage = language,
                 availableAudioTracks = audioTrackOptionsOf(item.resolved.formats),
                 selectedAudioTrackId = audioTrackIdOf(item.selection),

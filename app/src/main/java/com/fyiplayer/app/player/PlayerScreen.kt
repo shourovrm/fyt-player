@@ -448,6 +448,7 @@ fun PlayerScreen(
                         isAuto = state.qualityIsAuto,
                         autoText = stringResource(R.string.player_quality_auto),
                     ),
+                    qualitySource = state.source,
                     speedLabel = formatSpeed(state.speed),
                     speedChanged = state.speed != 1f,
                     onOpenSpeed = { interact(); showSpeedSheet = true },
@@ -483,9 +484,9 @@ fun PlayerScreen(
                         heights = state.availableHeights,
                         playingHeight = state.selectedHeight,
                         isAuto = state.qualityIsAuto,
-                        playingDownload = state.playingDownload,
+                        source = state.source,
                         onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
-                        onStream = { PlaybackSession.streamCurrent(); showQualitySheet = false },
+                        onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
                         onDismiss = { showQualitySheet = false },
                     )
                 }

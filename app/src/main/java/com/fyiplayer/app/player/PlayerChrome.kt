@@ -92,6 +92,7 @@ internal fun ControlBar(
     onToggleFullscreen: () -> Unit,
     onOpenQuality: () -> Unit,
     qualityButtonText: String,
+    qualitySource: PlaybackSource?,
     speedLabel: String,
     speedChanged: Boolean,
     onOpenSpeed: () -> Unit,
@@ -294,7 +295,7 @@ internal fun ControlBar(
                 }
             }
             ControlIcon(description = stringResource(R.string.player_menu_quality), onClick = onOpenQuality) {
-                QualityBadge(qualityButtonText)
+                QualityBadge(qualityButtonText, qualitySource)
             }
             AutoplaySwitch(checked = autoplayNext, onToggle = onToggleAutoplayNext)
             ControlIcon(

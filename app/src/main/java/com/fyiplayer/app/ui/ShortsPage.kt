@@ -349,9 +349,9 @@ internal fun ShortsPage(
             heights = playerState.availableHeights,
             playingHeight = playerState.selectedHeight,
             isAuto = playerState.qualityIsAuto,
-            playingDownload = playerState.playingDownload,
+            source = playerState.source,
             onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
-            onStream = { PlaybackSession.streamCurrent(); showQualitySheet = false },
+            onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
             onDismiss = { showQualitySheet = false },
         )
     }

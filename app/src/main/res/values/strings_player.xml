@@ -33,7 +33,7 @@
     <string name="player_quality_auto_height">Auto (%1$dp)</string>
     <string name="player_quality_downloaded">Downloaded</string>
     <string name="player_quality_downloaded_height">Downloaded · %1$dp</string>
-    <string name="player_quality_stream">Stream instead</string>
+    <string name="player_source_online">Online</string>
     <string name="player_caption_downloaded">Downloaded</string>
     <string name="player_quality_height">%1$dp</string>
     <string name="player_resume">Resume</string>

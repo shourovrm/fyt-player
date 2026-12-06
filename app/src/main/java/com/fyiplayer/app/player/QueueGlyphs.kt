@@ -35,7 +35,7 @@ fun ClearAllGlyph(tint: Color, size: Dp = Sizes.icon, modifier: Modifier = Modif
 }
 
 @Composable
-private fun PathGlyph(pathData: String, tint: Color, size: Dp, modifier: Modifier) {
+internal fun PathGlyph(pathData: String, tint: Color, size: Dp, modifier: Modifier) {
     // Parsed once per path string: the path is fixed, and re-parsing on every draw would be wasted work.
     val path = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
     Canvas(modifier = modifier.size(size)) {
