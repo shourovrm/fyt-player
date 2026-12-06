@@ -443,7 +443,8 @@ private fun isWebmFamily(video: MediaFormat): Boolean =
     WEBM_VIDEO.matches(video.videoCodec.orEmpty().lowercase())
 
 /** mp4 output takes aac (mp4a); webm takes opus/vorbis. The selector's own audio wins when it
- *  already fits; otherwise the best-bitrate compatible audio-only stream is substituted. */
+ *  already fits; otherwise the best-bitrate compatible stream of the SAME language track is
+ *  substituted. Substituting from every track saved a dub instead of the original (seen on device). */
 internal fun muxCompatibleAudio(
     video: MediaFormat,
     formats: List<MediaFormat>,
@@ -457,7 +458,13 @@ internal fun muxCompatibleAudio(
     }
     val chosen = formats.firstOrNull { it.formatId == selectorAudioId }
     if (chosen != null && chosen.isAudioOnly && compatible(chosen)) return chosen
-    return formats.filter { it.isAudioOnly && compatible(it) }.maxByOrNull { it.bitrate ?: 0 }
+    val candidates = formats.filter { it.isAudioOnly && compatible(it) }
+    val sameTrack = if (chosen != null) {
+        candidates.filter { it.audioTrackId == chosen.audioTrackId }
+    } else {
+        candidates.filter { it.isOriginalAudio }
+    }
+    return sameTrack.maxByOrNull { it.bitrate ?: 0 }
 }
 
 private fun extensionOf(format: MediaFormat): String =

@@ -344,3 +344,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-11-30 | Shorts take a missing channel from the playback resolve, not from a detail() call | the resolve already has it, so it costs no request; search and Similar lockups carry no channel
 2026-11-30 | Playlist search results get an icon + "Playlist" thumbnail badge | user: playlists were hard to tell from videos
 2026-11-30 | Extractor v5.6.0 merged into `patched`, not rebased | tubepipe pins ed08d9ca; a merge pushes without force and keeps that commit on the branch
+2026-12-06 | Download audio substitution stays on the chosen language track | a codec swap across all tracks saved a dub

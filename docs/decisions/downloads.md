@@ -2,6 +2,8 @@
 
 ## Current state
 
+- 2026-12-06 (unit-tested; NOT re-downloaded on device): `muxCompatibleAudio` swaps a codec-incompatible audio only for one of the SAME `audioTrackId` (or the original track when the selector id is unknown), else returns null and the download fails loudly. It picked the best bitrate across every language and saved a dub ("AI Agents for Beginners" came out non-English). Existing files keep their audio: re-download them.
+
 2026-10-29 (0.2.31 fix, built-unverified on device): a YouTube resolve with no downloadable video or audio track (made-for-kids, SABR only) falls back to the bundled yt-dlp engine (`resolveWithEngine`, `shouldFallBackToEngine`). Options carry an `engine:` formatId prefix so runDownload takes the engine route; playback untouched. Device-verified on the engine alone: 144p-1080p for XqZsoesa55w, 1080p download+merge ~43 s after a ~17-24 s lookup.
 
 2026-10-07 DEVICE-VERIFIED (v0.2.24): quality sheet shows sizes at once (no HEAD); 1080p
