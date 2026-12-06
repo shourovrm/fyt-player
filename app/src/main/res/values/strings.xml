@@ -26,6 +26,7 @@
     <string name="settings_home_layout_card">Cards</string>
     <string name="settings_home_layout_compact">Compact</string>
     <string name="settings_home_layout_grid">Grid</string>
+    <string name="settings_similar_layout">Similar videos layout</string>
     <string name="action_like">Like</string>
     <string name="action_unlike">Unlike</string>
     <string name="action_add_to_queue">Add to queue</string>

@@ -346,4 +346,5 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-11-30 | Extractor v5.6.0 merged into `patched`, not rebased | tubepipe pins ed08d9ca; a merge pushes without force and keeps that commit on the branch
 2026-12-06 | Download audio substitution stays on the chosen language track | a codec swap across all tracks saved a dub
 2026-12-06 | Downloaded / Online switch in the Quality sheet + source glyph in the quality badge | user picked mock C over a corner button or sheet-only
+2026-12-06 | Similar defaults to full-width cards, Compact in Settings | user request (friend's screenshot of YouTube's big thumbnails)
 2026-12-06 | Queue bar gets Previous/Next/Shuffle; clearing the queue asks first | user: bar could only open or kill the list, and one tap lost a playlist

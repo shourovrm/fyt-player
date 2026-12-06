@@ -54,6 +54,7 @@ class Prefs(private val context: Context) {
         val LAST_PLAYED_PAGE_URL = stringPreferencesKey("last_played_page_url")
         val LAST_PLAYED_TITLE = stringPreferencesKey("last_played_title")
         val HOME_LAYOUT = stringPreferencesKey("home_layout")
+        val SIMILAR_LAYOUT = stringPreferencesKey("similar_layout")
     }
 
     // only platform live today; default matches SourceRegistry without this file naming it
@@ -78,6 +79,10 @@ class Prefs(private val context: Context) {
     // Default Home layout, stored by enum name. Unknown or missing names read as FULL_CARD.
     val homeLayout: Flow<HomeLayout> = data.map { HomeLayout.fromName(it[HOME_LAYOUT]) }
     suspend fun setHomeLayout(v: HomeLayout) = set(HOME_LAYOUT, v.name)
+
+    // Similar tab layout, same storage as homeLayout. Settings offers only FULL_CARD and COMPACT.
+    val similarLayout: Flow<HomeLayout> = data.map { HomeLayout.fromName(it[SIMILAR_LAYOUT]) }
+    suspend fun setSimilarLayout(v: HomeLayout) = set(SIMILAR_LAYOUT, v.name)
 
     val maxResolutionWifi: Flow<Int> = flow(MAX_RES_WIFI, 1080)
     suspend fun setMaxResolutionWifi(v: Int) = set(MAX_RES_WIFI, v)

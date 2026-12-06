@@ -80,6 +80,7 @@ import com.fyiplayer.app.ui.theme.Radius
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 import com.fyiplayer.app.ui.theme.fyiExtras
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fyiplayer.app.core.Listing
 import com.fyiplayer.app.core.SourceRegistry
@@ -122,6 +123,7 @@ fun DetailScreen(
     playerSurface: @Composable (ref: VideoRef, fullscreen: Boolean, onToggleFullscreen: () -> Unit, similarSuggestion: VideoRef?) -> Unit = { _, _, _, _ -> },
 ) {
     val app = rememberFyiApp()
+    val similarLayout by app.prefs.similarLayout.collectAsStateWithLifecycle(initialValue = HomeLayout.FULL_CARD)
     val ref = remember(pageUrl) { RefCache.getOrBare(pageUrl) }
     val source = remember(pageUrl) { SourceRegistry.bySourceId(ref.sourceId) }
     val tabsVm: DetailTabsViewModel = viewModel()
@@ -364,6 +366,7 @@ fun DetailScreen(
                     when (tabsVm.selectedTab) {
                         DetailTab.SIMILAR -> similarVideosSection(
                             results = tabsVm.similarItems,
+                            layout = similarLayout,
                             loading = tabsVm.similarLoading,
                             error = tabsVm.similarError,
                             retryEnabled = !tabsVm.similarBlocked,

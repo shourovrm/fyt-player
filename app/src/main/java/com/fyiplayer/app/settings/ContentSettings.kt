@@ -44,6 +44,7 @@ fun ContentSettings(prefs: Prefs) {
     val country by prefs.contentCountry.collectAsStateWithLifecycle(initialValue = "US")
 
     HomeLayoutSettings(prefs)
+    SimilarLayoutSettings(prefs)
     SettingsSection(stringResource(R.string.settings_language_country)) {
         Column(Modifier.padding(horizontal = Spacing.pageMargin)) {
             LocaleDropdown(

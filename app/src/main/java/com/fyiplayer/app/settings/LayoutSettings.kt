@@ -24,23 +24,40 @@ import com.fyiplayer.app.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 /** The layout Home opens in. The app-bar icon on Home only changes it until the app closes. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeLayoutSettings(prefs: Prefs) {
     val scope = rememberCoroutineScope()
     val selected by prefs.homeLayout.collectAsStateWithLifecycle(initialValue = HomeLayout.FULL_CARD)
+    LayoutChoice(stringResource(R.string.settings_home_layout), HomeLayout.entries, selected) {
+        scope.launch { prefs.setHomeLayout(it) }
+    }
+}
 
-    SettingsSection(stringResource(R.string.settings_home_layout)) {
+/** How the Similar tab under the player lists videos. No Grid: two columns of small cards would
+ *  undo the point of the big thumbnails. */
+@Composable
+fun SimilarLayoutSettings(prefs: Prefs) {
+    val scope = rememberCoroutineScope()
+    val selected by prefs.similarLayout.collectAsStateWithLifecycle(initialValue = HomeLayout.FULL_CARD)
+    LayoutChoice(stringResource(R.string.settings_similar_layout), listOf(HomeLayout.FULL_CARD, HomeLayout.COMPACT), selected) {
+        scope.launch { prefs.setSimilarLayout(it) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LayoutChoice(title: String, layouts: List<HomeLayout>, selected: HomeLayout, onSelect: (HomeLayout) -> Unit) {
+    SettingsSection(title) {
         SingleChoiceSegmentedButtonRow(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.pageMargin, vertical = Spacing.s8),
         ) {
-            HomeLayout.entries.forEachIndexed { index, layout ->
+            layouts.forEachIndexed { index, layout ->
                 SegmentedButton(
                     selected = layout == selected,
-                    onClick = { scope.launch { prefs.setHomeLayout(layout) } },
+                    onClick = { onSelect(layout) },
                     shape = SegmentedButtonDefaults.itemShape(
                         index = index,
-                        count = HomeLayout.entries.size,
+                        count = layouts.size,
                         baseShape = ControlShape,
                     ),
                     modifier = Modifier.height(Sizes.touchTarget),

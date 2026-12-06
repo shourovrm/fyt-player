@@ -112,6 +112,7 @@ internal fun isVideoLike(ref: VideoRef): Boolean {
  */
 internal fun LazyListScope.similarVideosSection(
     results: List<VideoRef>,
+    layout: HomeLayout,
     loading: Boolean,
     error: ExtractionError?,
     retryEnabled: Boolean,
@@ -159,7 +160,11 @@ internal fun LazyListScope.similarVideosSection(
                 }
             }
             items(longformItems, key = { it.pageUrl }) { rel ->
-                ResultRow(rel, onClick = { onClick(rel) }, onLongPress = { onLongPress(rel) })
+                when (layout) {
+                    HomeLayout.COMPACT -> ResultRow(rel, onClick = { onClick(rel) }, onLongPress = { onLongPress(rel) })
+                    // Grid is never offered for Similar (LayoutSettings); a stray stored value reads as cards.
+                    HomeLayout.FULL_CARD, HomeLayout.GRID -> FeedCard(rel, onClick = { onClick(rel) }, onLongPress = { onLongPress(rel) })
+                }
             }
         }
     }
