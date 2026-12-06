@@ -49,6 +49,7 @@
     <!-- mini player -->
     <string name="player_open">Open player</string>
     <string name="player_next_video">Next video</string>
+    <string name="player_previous_video">Previous video</string>
     <string name="player_stop">Stop playback</string>
 
     <!-- queue -->
@@ -56,9 +57,14 @@
     <string name="player_queue_default_title">Queue</string>
     <string name="player_queue_count_short">(%1$d of %2$d)</string>
     <string name="player_queue_show">Show queue</string>
-    <string name="player_queue_clear">Clear queue</string>
-    <string name="player_queue_shuffle">Shuffle</string>
     <string name="player_queue_shuffle_on">Shuffle on</string>
+    <string name="player_queue_shuffle_off">Shuffle off</string>
+    <string name="player_queue_close">Close playlist</string>
+    <string name="player_queue_close_title">Close the playlist</string>
+    <plurals name="player_queue_close_body">
+        <item quantity="one">%1$d other video leaves the queue. The current video keeps playing.</item>
+        <item quantity="other">%1$d other videos leave the queue. The current video keeps playing.</item>
+    </plurals>
     <string name="player_queue_move_up">Move up</string>
     <string name="player_queue_move_down">Move down</string>
 
@@ -77,6 +83,7 @@
     <plurals name="sleep_timer_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="sleep_timer_one_hour">1 hour</string>
     <string name="sleep_timer_end_of_video">When this video ends</string>
     <string name="sleep_timer_custom">Custom</string>

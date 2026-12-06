@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -37,10 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -51,6 +51,7 @@ import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 import com.fyiplayer.app.core.VideoRef
+import com.fyiplayer.app.ui.ConfirmDialog
 
 /**
  * A slim strip showing where playback is in the queue, expanding on tap into the full list —
@@ -70,13 +71,15 @@ fun QueueBar(onOpen: (VideoRef) -> Unit = {}, modifier: Modifier = Modifier) {
     if (state.queueSize <= 1) return
     val current = state.current ?: return
     var expanded by remember { mutableStateOf(false) }
+    var confirmClose by remember { mutableStateOf(false) }
+    val showQueueLabel = stringResource(R.string.player_queue_show)
 
     Row(
         modifier
             .fillMaxWidth()
             .height(Sizes.touchTarget)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable { expanded = true }
+            .clickable(onClickLabel = showQueueLabel) { expanded = true }
             .padding(start = Spacing.s16),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -95,21 +98,39 @@ fun QueueBar(onOpen: (VideoRef) -> Unit = {}, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            Icons.Filled.KeyboardArrowUp,
-            contentDescription = stringResource(R.string.player_queue_show),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(Sizes.icon),
-        )
+        LabelledIconButton(
+            label = stringResource(R.string.player_previous_video),
+            onClick = { PlaybackSession.skipPrevious() },
+            enabled = PlaybackSession.canSkipPrevious(),
+        ) {
+            // LocalContentColor: IconButton dims it when there is nothing to skip to.
+            SkipGlyph(forward = false, tint = LocalContentColor.current)
+        }
+        LabelledIconButton(
+            label = stringResource(R.string.player_next_video),
+            onClick = { PlaybackSession.skipNext() },
+            enabled = PlaybackSession.canSkipNext(),
+        ) {
+            SkipGlyph(forward = true, tint = LocalContentColor.current)
+        }
+        ShuffleButton(shuffled = state.shuffled)
         // Close = clear: dropping to a 1-item queue makes this bar's own guard (queueSize <= 1)
         // hide it, which is the intended dismiss affordance. Never touches playback -- queue ≠ player.
-        IconButton(onClick = { PlaybackSession.clearQueue() }, modifier = Modifier.size(Sizes.touchTarget)) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = stringResource(R.string.player_queue_clear),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        LabelledIconButton(label = stringResource(R.string.player_queue_close), onClick = { confirmClose = true }) {
+            Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+
+    // Asks first: one stray tap used to drop a whole playlist with no way back.
+    if (confirmClose) {
+        val otherCount = state.queueSize - 1
+        ConfirmDialog(
+            title = stringResource(R.string.player_queue_close_title),
+            body = pluralStringResource(R.plurals.player_queue_close_body, otherCount, otherCount),
+            confirmLabel = stringResource(R.string.player_queue_close),
+            onConfirm = { PlaybackSession.clearQueue(); confirmClose = false; expanded = false },
+            onDismiss = { confirmClose = false },
+        )
     }
 
     if (expanded) {
@@ -128,8 +149,7 @@ fun QueueBar(onOpen: (VideoRef) -> Unit = {}, modifier: Modifier = Modifier) {
                 position = stringResource(R.string.player_queue_count_short, state.index + 1, state.queueSize),
                 channel = current.uploader.orEmpty(),
                 shuffled = state.shuffled,
-                onShuffle = { PlaybackSession.toggleShuffle() },
-                onClearAll = { PlaybackSession.clearQueue(); expanded = false },
+                onClearAll = { confirmClose = true },
                 onClose = { expanded = false },
             )
             LazyColumn(state = listState, modifier = Modifier.heightIn(max = Spacing.s64 * 7)) {
@@ -208,23 +228,19 @@ private fun QueueDragHandle() {
 }
 
 /**
- * Queue name and position on the left, Shuffle and Clear on the right. The position is its own
+ * Queue name and position on the left; Shuffle, Close playlist and close-the-list on the right. The position is its own
  * Text beside the title, so a long title truncates while "(1/30)" always stays fully visible.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueHeader(
     title: String,
     position: String,
     channel: String,
     shuffled: Boolean,
-    onShuffle: () -> Unit,
     onClearAll: () -> Unit,
     onClose: () -> Unit,
 ) {
-    // Icon-only buttons have no visible label, so these strings are their only accessible name.
-    val shuffleLabel = stringResource(if (shuffled) R.string.player_queue_shuffle_on else R.string.player_queue_shuffle)
-    val clearLabel = stringResource(R.string.action_clear)
-    val closeLabel = stringResource(R.string.action_close)
     Row(
         Modifier.fillMaxWidth().padding(start = Spacing.s16, end = Spacing.s8, bottom = Spacing.s8),
         verticalAlignment = Alignment.CenterVertically,
@@ -260,20 +276,12 @@ private fun QueueHeader(
                 )
             }
         }
-        IconButton(
-            onClick = onShuffle,
-            modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = shuffleLabel },
-        ) {
-            ShuffleGlyph(tint = MaterialTheme.colorScheme.primary)
-        }
-        IconButton(
-            onClick = onClearAll,
-            modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = clearLabel },
-        ) {
+        ShuffleButton(shuffled = shuffled)
+        LabelledIconButton(label = stringResource(R.string.player_queue_close), onClick = onClearAll) {
             ClearAllGlyph(tint = MaterialTheme.colorScheme.primary)
         }
-        IconButton(onClick = onClose, modifier = Modifier.size(Sizes.touchTarget)) {
-            Icon(Icons.Filled.Close, contentDescription = closeLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        LabelledIconButton(label = stringResource(R.string.action_close), onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
