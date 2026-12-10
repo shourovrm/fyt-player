@@ -42,8 +42,10 @@ import okhttp3.Response;
  */
 public final class WebViewJsDecoder implements YoutubeJavaScriptDecoder {
     private static final String TAG = "WebViewJsDecoder";
+    // The TV variant, as yt-dlp since 2026.11.23: the bundled EJS solver fails on the main
+    // base.js ("a.addOnDisposeCallback is not a function") but solves the same player's TV build.
     private static final String PLAYER_URL =
-            "https://www.youtube.com/s/player/%s/player_ias.vflset/en_US/base.js";
+            "https://www.youtube.com/s/player/%s/tv-player-ias.vflset/tv-player-ias.js";
     private static final String IFRAME_URL = "https://www.youtube.com/iframe_api";
     private static final long TIMEOUT_MS = 30_000L;
     private static final long PLAYER_CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
@@ -149,7 +151,8 @@ public final class WebViewJsDecoder implements YoutubeJavaScriptDecoder {
     }
 
     private File playerFile(final String playerId) {
-        return new File(context.getFilesDir(), PLAYER_CACHE_PREFIX + playerId + ".js");
+        // ".tv.js" so a main-variant file cached under the same id is never read back.
+        return new File(context.getFilesDir(), PLAYER_CACHE_PREFIX + playerId + ".tv.js");
     }
 
     private static void logMetadata(final long start, final String source,
@@ -287,7 +290,7 @@ public final class WebViewJsDecoder implements YoutubeJavaScriptDecoder {
 
     private String httpGet(final String url) throws IOException {
         final Request request = new Request.Builder().url(url)
-                .header("User-Agent", SharedWebViewRuntime.USER_AGENT)
+                .header("User-Agent", SharedWebViewRuntime.getUserAgent(context))
                 .build();
         try (Response response = httpClient.newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
