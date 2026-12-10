@@ -348,3 +348,6 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-06 | Downloaded / Online switch in the Quality sheet + source glyph in the quality badge | user picked mock C over a corner button or sheet-only
 2026-12-06 | Similar defaults to full-width cards, Compact in Settings | user request (friend's screenshot of YouTube's big thumbnails)
 2026-12-06 | Queue bar gets Previous/Next/Shuffle; clearing the queue asks first | user: bar could only open or kill the list, and one tap lost a playlist
+2026-12-10 | Local decoder fetches the TV player variant | bundled EJS solver fails on main base.js (addOnDisposeCallback); yt-dlp switched to tv on 2026.11.23
+2026-12-10 | PO-token attestation uses the WebView's own UA + desktop home (PipePipeClient f67df3e58) | SABR refused tokens ~60 s in; kids videos stopped at 1 min
+2026-12-10 | Extractor: upstream v5.6.2+3 merged; pot= on embedded-player URLs | yt-dlp #18051: web_embedded needs a video-id PO token; embedded currently answers SABR-only, so dormant

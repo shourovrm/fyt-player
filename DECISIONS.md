@@ -12,6 +12,8 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- 2026-12-10 v0.4.3: kids videos play past 1 min again (decoder TV variant, WebView-UA PO tokens, extractor v5.6.2).
+  Emulator-verified only; check on A059. Embedded player now SABR-only, so its fetch is wasted work. See extraction.md.
 - 2026-12-06 v0.4.2 (debug build on A059, device-verified unless noted): download audio keeps its language (unit-tested only, re-download to check), Downloaded / Online switch, queue bar Prev/Next/Shuffle + close confirm, big Similar cards, Downloads shuffle + add to playlist. See downloads.md, playback.md, ui.md.
 - 2026-11-30 v0.4.1 (device-verified A059, which is back on the DEBUG build): extractor v5.6.0 (extraction.md), channel on Shorts
   from search (shorts.md), playlist badge, Shorts-only channel pages load (ui.md). Open: Shorts opened from Similar not run; tubepipe pin.

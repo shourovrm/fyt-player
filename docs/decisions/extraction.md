@@ -2,6 +2,21 @@
 
 ## Current state
 
+2026-12-10 (v0.4.3, emulator-verified API 34 x86_64, Wi-Fi, signed out): kids videos stopped about 1 min in. Three
+YouTube changes found. (1) The bundled EJS solver throws `a.addOnDisposeCallback is not a function` on the main
+`base.js` (yt-dlp #18123); `WebViewJsDecoder` now fetches the TV variant `tv-player-ias.vflset/tv-player-ias.js`
+(yt-dlp's default since 2026.11.23), solved offline in node with the same assets; cache files end `.tv.js`. (2) The
+embedded player (patch 0004) now answers kids videos SABR-only: 38 adaptive formats, none with a URL. So the
+embedded step yields nothing and every kids video goes visionos 360p -> mweb SABR (~4-8 s resolve). (3) SABR PO
+tokens were refused about 60 s in (`StreamProtectionStatus` 3, "rejected after 3 attestation recovery retries"):
+BotGuard checks the declared UA against the WebView engine. Ported PipePipeClient f67df3e58: the WebView's own UA
+(minus `; wv`) for the runtime and every attestation request, YouTube home fetched with `app=desktop`. Peppa
+TTx0EHaSMgc and Cocomelon 020g-0hhCAU then played past 1:45 with no invalidation; normal AYFcmnQrZCg still DASH.
+Also: embedded-player URLs now carry `pot=` (video-id-bound PO token): yt-dlp #18051 marks web_embedded GVS PO
+token required (A/B since 2026-11). Dormant while the embedded player stays SABR-only; NOT exercised on device.
+Extractor = upstream v5.6.2 + 3 (f1d2503b) merged into `patched`; PipePipe's main-variant solver fix is
+PipePipeClient 378fd8330 (new es5 assets), not taken: the TV variant needed one line.
+
 2026-11-20 (v0.3.8): user reports frequent "No connection" on Shorts and the player with Wi-Fi up. Trace of v0.3.7
 (read after the debug build went on): ALL were playback errors 2001/2002 (connect/read timeout, 8 s) on media
 requests, Wi-Fi up since the day before, extraction answering in ~0.8 s throughout. Two episodes in 2 h 45 min:
@@ -209,6 +224,9 @@ Paging via PageToken (JSON-serialized NewPipe Page).
   old queue item throw "stream info is gone" (re-resolve fixes it).
 
 ## Gotchas
+
+- SABR PO tokens bind to the WebView engine: any hard-coded browser UA in the attestation path gets them refused
+  about a minute into playback, with no error before that.
 
 - Media3 1.9.4's `MediaPeriod` lacks `setUsesStreamPrerollFlags`/`setEndPositionUs` (1.10+); the
   two delegating overrides were dropped from `SabrDashMediaSource` -- re-add on a media3 bump.
