@@ -24,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fyiplayer.app.player.CaptionsGlyph
 import com.fyiplayer.app.settings.prettyTreeUri
+import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Radius
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.fyiExtras
@@ -169,21 +170,17 @@ private fun DownloadPickerCard(
                     SectionHeader(R.string.download_section_video, MaterialTheme.colorScheme.onSurface) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(Sizes.iconSmall))
                     }
-                    for (row in video.chunked(VIDEO_TILES_PER_ROW)) {
-                        Row(Modifier.padding(bottom = Spacing.s8), horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-                            for (option in row) {
-                                ChoiceTile(
-                                    label = option.label,
-                                    detail = detailFor(option),
-                                    selected = option.formatId == queuedFormatId,
-                                    enabled = queuedFormatId == null,
-                                    onClick = { pick(option) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            // Keeps a short last row's tiles the same width as the full rows above.
-                            repeat(VIDEO_TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
+                    TileGrid(VIDEO_TILES_PER_ROW, video) { option, cell ->
+                        ChoiceTile(
+                            label = option.label,
+                            detail = detailFor(option),
+                            selected = option.formatId == queuedFormatId,
+                            enabled = queuedFormatId == null,
+                            onClick = { pick(option) },
+                            labelStyle = MaterialTheme.typography.labelLarge.merge(NumeralStyle),
+                            detailStyle = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
+                            modifier = cell,
+                        )
                     }
                 }
                 for (option in audio) {
@@ -196,6 +193,7 @@ private fun DownloadPickerCard(
                         selected = option.formatId == queuedFormatId,
                         enabled = queuedFormatId == null,
                         onClick = { pick(option) },
+                        detailStyle = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

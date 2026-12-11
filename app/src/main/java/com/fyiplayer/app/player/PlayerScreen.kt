@@ -3,6 +3,7 @@
 package com.fyiplayer.app.player
 
 import android.content.res.Configuration
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -139,6 +140,8 @@ fun PlayerScreen(
     var showAudioSheet by remember { mutableStateOf(false) }
     var showCaptionList by remember { mutableStateOf(false) }
     var showAudioList by remember { mutableStateOf(false) }
+    // Centre of the button that opened the current card, so the card can point at it.
+    var cardAnchorX by remember { mutableFloatStateOf(Float.NaN) }
     var showChaptersSheet by remember { mutableStateOf(false) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var seekThumbs by remember { mutableStateOf<SeekThumbnails?>(null) }
@@ -395,7 +398,7 @@ fun PlayerScreen(
                     // Top-right ⋮, hidden with the rest of the controls. A landscape fullscreen has
                     // every button on the bottom row, so it needs no menu.
                     if (!allButtonsOnRow) {
-                        PlayerTopActions(onOpenMenu = { interact(); showMenuSheet = true }, modifier = Modifier.align(Alignment.TopEnd))
+                        PlayerTopActions(onOpenMenu = { interact(); showMenuSheet = true }, onAnchor = { cardAnchorX = it }, modifier = Modifier.align(Alignment.TopEnd))
                     }
                     // Fullscreen hides the Detail page, so the video title and channel go here.
                     state.current?.takeIf { fullscreen }?.let { video ->
@@ -462,6 +465,7 @@ fun PlayerScreen(
                     onToggleAutoplayNext = { interact(); onToggleAutoplayNext() },
                     fullscreen = fullscreen,
                     onToggleFullscreen = { interact(); onToggleFullscreen() },
+                    onAnchor = { cardAnchorX = it },
                 )
                 ControlBar(
                     seekThumbs = seekThumbs,
@@ -498,6 +502,7 @@ fun PlayerScreen(
                 if (showQualitySheet) {
                     QualityCard(
                         placement = cardPlacement,
+                        anchorX = cardAnchorX,
                         heights = state.availableHeights,
                         playingHeight = state.selectedHeight,
                         isAuto = state.qualityIsAuto,
@@ -510,6 +515,7 @@ fun PlayerScreen(
                 if (showSpeedSheet) {
                     SpeedCard(
                         placement = cardPlacement,
+                        anchorX = cardAnchorX,
                         current = state.speed,
                         onChange = PlaybackSession::setSpeed,
                         onDismiss = { showSpeedSheet = false },
@@ -521,6 +527,7 @@ fun PlayerScreen(
                 if (showCaptionSheet) {
                     CaptionCard(
                         placement = cardPlacement,
+                        anchorX = cardAnchorX,
                         tracks = state.availableCaptions,
                         selectedLanguage = state.selectedCaptionLanguage,
                         onSelect = PlaybackSession::selectCaption,
@@ -544,6 +551,7 @@ fun PlayerScreen(
                 if (showAudioSheet) {
                     AudioTrackCard(
                         placement = cardPlacement,
+                        anchorX = cardAnchorX,
                         tracks = state.availableAudioTracks,
                         selectedTrackId = state.selectedAudioTrackId,
                         onSelect = { PlaybackSession.selectAudioTrack(it); showAudioSheet = false },

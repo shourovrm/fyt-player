@@ -1,6 +1,7 @@
 package com.fyiplayer.app.player
 
 import androidx.compose.foundation.layout.Arrangement
+import com.fyiplayer.app.ui.theme.NumeralStyle
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.fyiplayer.app.R
 import com.fyiplayer.app.ui.ChoiceTile
+import com.fyiplayer.app.ui.TileGrid
 import com.fyiplayer.app.ui.theme.ControlShape
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
@@ -33,6 +35,7 @@ import com.fyiplayer.app.ui.theme.Spacing
 @Composable
 fun QualityCard(
     placement: CardPlacement,
+    anchorX: Float,
     heights: List<Int>,
     playingHeight: Int?,
     isAuto: Boolean,
@@ -41,49 +44,53 @@ fun QualityCard(
     onSource: (PlaybackSource) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    PlayerCard(placement, onDismiss) {
-        CardTitle(stringResource(R.string.player_menu_quality))
+    val ink = MaterialTheme.colorScheme.onSurface
+    val numerals = MaterialTheme.typography.labelLarge.merge(NumeralStyle)
+    val playing = playingHeight?.let { stringResource(R.string.player_quality_height, it) }
+    val auto = stringResource(R.string.player_quality_auto)
+    PlayerCard(placement, anchorX, onDismiss) {
+        CardHeader(stringResource(R.string.player_menu_quality), if (isAuto) listOfNotNull(auto, playing).joinToString(" · ") else playing, ink) {
+            PathGlyph(QUALITY_PATH_DATA, ink, Sizes.controlGlyph, Modifier)
+        }
         if (source != null) SourceSwitch(source, onSource)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s8),
-            modifier = Modifier.padding(top = Spacing.s8),
-        ) {
-            if (source == PlaybackSource.DOWNLOAD) {
-                ChoiceTile(
-                    label = playingHeight?.let { stringResource(R.string.player_quality_downloaded_height, it) }
-                        ?: stringResource(R.string.player_quality_downloaded),
-                    selected = true,
-                    onClick = onDismiss,
-                )
-                return@FlowRow
-            }
+        if (source == PlaybackSource.DOWNLOAD) {
             ChoiceTile(
-                // On Auto the tile also says what the player is on right now.
-                label = if (isAuto && playingHeight != null) {
-                    stringResource(R.string.player_quality_auto_height, playingHeight)
-                } else {
-                    stringResource(R.string.player_quality_auto)
-                },
-                selected = isAuto,
-                onClick = { onSelect(null) },
+                label = playing?.let { stringResource(R.string.player_quality_downloaded_height, playingHeight) }
+                    ?: stringResource(R.string.player_quality_downloaded),
+                selected = true,
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
             )
-            for (height in heights) {
+            return@PlayerCard
+        }
+        // null is the Auto tile, first in the grid; on Auto it also says what is playing now.
+        TileGrid(QUALITY_COLUMNS, listOf(null) + heights, Modifier.padding(top = Spacing.s16)) { height, cell ->
+            if (height == null) {
+                ChoiceTile(label = auto, detail = playing?.takeIf { isAuto }, selected = isAuto, onClick = { onSelect(null) }, modifier = cell)
+            } else {
                 ChoiceTile(
                     label = stringResource(R.string.player_quality_height, height),
+                    labelStyle = numerals,
                     selected = !isAuto && height == playingHeight,
                     onClick = { onSelect(height) },
+                    modifier = cell,
                 )
             }
         }
     }
 }
 
+private const val QUALITY_COLUMNS = 3
+
+// Material "hd" icon.
+private const val QUALITY_PATH_DATA =
+    "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm2-6h4c.55 0 1 .45 1 1v4c0 .55-.45 1-1 1h-4V9zm1.5 4.5h2v-3h-2v3z"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SourceSwitch(source: PlaybackSource, onSource: (PlaybackSource) -> Unit) {
     SingleChoiceSegmentedButtonRow(
-        Modifier.fillMaxWidth().padding(vertical = Spacing.s8),
+        Modifier.fillMaxWidth().padding(top = Spacing.s16),
     ) {
         PlaybackSource.entries.forEachIndexed { index, option ->
             SegmentedButton(

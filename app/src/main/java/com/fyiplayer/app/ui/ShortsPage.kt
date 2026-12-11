@@ -341,6 +341,7 @@ internal fun ShortsPage(
         if (showQualitySheet) {
             QualityCard(
                 placement = CardPlacement.BESIDE_RAIL,
+                anchorX = Float.NaN,
                 heights = playerState.availableHeights,
                 playingHeight = playerState.selectedHeight,
                 isAuto = playerState.qualityIsAuto,
@@ -353,6 +354,7 @@ internal fun ShortsPage(
         if (showSpeedSheet) {
             SpeedCard(
                 placement = CardPlacement.BESIDE_RAIL,
+                anchorX = Float.NaN,
                 current = playerState.speed,
                 onChange = PlaybackSession::setSpeed,
                 onDismiss = { showSpeedSheet = false },
@@ -361,6 +363,7 @@ internal fun ShortsPage(
         if (showCaptionSheet) {
             CaptionCard(
                 placement = CardPlacement.BESIDE_RAIL,
+                anchorX = Float.NaN,
                 tracks = playerState.availableCaptions,
                 selectedLanguage = playerState.selectedCaptionLanguage,
                 onSelect = PlaybackSession::selectCaption,

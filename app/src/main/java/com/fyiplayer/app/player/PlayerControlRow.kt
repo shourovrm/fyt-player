@@ -11,6 +11,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -51,6 +57,8 @@ internal class PlayerControls(
     val onToggleAutoplayNext: () -> Unit,
     val fullscreen: Boolean,
     val onToggleFullscreen: () -> Unit,
+    /** Gets the tapped button's centre (window x, px) before its action runs, so a card can point at it. */
+    val onAnchor: (Float) -> Unit,
 )
 
 /** Portrait (and a portrait fullscreen): Captions and Dub when the video has them, then
@@ -67,16 +75,16 @@ internal fun CompactControlButtons(controls: PlayerControls) {
 internal fun FullControlButtons(controls: PlayerControls) {
     val extras = MaterialTheme.fyiExtras
     if (controls.chapters.isNotEmpty()) {
-        ControlIcon(description = stringResource(R.string.player_chapters), onClick = controls.onOpenChapters) {
+        ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_chapters), onClick = controls.onOpenChapters) {
             Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, tint = extras.onVideo)
         }
     }
     CaptionsButton(controls)
     DubButton(controls)
-    ControlIcon(description = stringResource(R.string.player_sleep_timer), onClick = controls.onOpenSleepTimer) {
+    ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_sleep_timer), onClick = controls.onOpenSleepTimer) {
         SleepTimerGlyph(tint = extras.onVideo, size = Sizes.controlGlyph)
     }
-    ControlIcon(description = stringResource(R.string.player_menu_speed), onClick = controls.onOpenSpeed) {
+    ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_menu_speed), onClick = controls.onOpenSpeed) {
         // An outline marks any non-default speed. A filled pill was the brightest thing
         // on the bar (reported: "too white").
         if (controls.speedChanged) {
@@ -91,11 +99,12 @@ internal fun FullControlButtons(controls: PlayerControls) {
             )
         }
     }
-    ControlIcon(description = stringResource(R.string.player_menu_quality), onClick = controls.onOpenQuality) {
+    ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_menu_quality), onClick = controls.onOpenQuality) {
         QualityBadge(controls.qualityText, controls.qualitySource)
     }
     AutoplaySwitch(checked = controls.autoplayNext, onToggle = controls.onToggleAutoplayNext)
     ControlIcon(
+        onAnchor = controls.onAnchor,
         description = stringResource(if (controls.looping) R.string.player_loop_stop else R.string.player_loop),
         onClick = controls.onToggleLoop,
     ) {
@@ -115,7 +124,7 @@ internal fun FullControlButtons(controls: PlayerControls) {
 @Composable
 private fun CaptionsButton(controls: PlayerControls) {
     if (!controls.captionsAvailable) return
-    ControlIcon(description = stringResource(R.string.player_menu_captions), onClick = controls.onOpenCaptions) {
+    ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_menu_captions), onClick = controls.onOpenCaptions) {
         CaptionsGlyph(tint = MaterialTheme.fyiExtras.onVideo, size = Sizes.controlGlyph, filled = controls.captionsSelected)
     }
 }
@@ -124,7 +133,7 @@ private fun CaptionsButton(controls: PlayerControls) {
 @Composable
 private fun DubButton(controls: PlayerControls) {
     if (controls.audioTracks.size <= 1) return
-    ControlIcon(description = stringResource(R.string.player_audio_language), onClick = controls.onOpenAudioTracks) {
+    ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_audio_language), onClick = controls.onOpenAudioTracks) {
         GlobeGlyph(tint = MaterialTheme.fyiExtras.onVideo, size = Sizes.controlGlyph)
     }
 }
@@ -132,6 +141,7 @@ private fun DubButton(controls: PlayerControls) {
 @Composable
 private fun FullscreenButton(controls: PlayerControls) {
     ControlIcon(
+        onAnchor = controls.onAnchor,
         description = stringResource(
             if (controls.fullscreen) R.string.player_fullscreen_exit else R.string.player_fullscreen_enter,
         ),
@@ -148,13 +158,16 @@ private fun FullscreenButton(controls: PlayerControls) {
 private fun ControlIcon(
     description: String,
     onClick: () -> Unit,
+    onAnchor: (Float) -> Unit,
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    var centreX by remember { mutableFloatStateOf(Float.NaN) }
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = Spacing.s40, minHeight = Spacing.s40)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .onGloballyPositioned { centreX = it.boundsInWindow().center.x }
+            .clickable(enabled = enabled, role = Role.Button) { onAnchor(centreX); onClick() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

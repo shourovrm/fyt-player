@@ -356,3 +356,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-11 | Finished downloads always copied to the picked folder, partial files deleted with their row | 14 of 17 downloads were never copied; Remove from list orphaned a .part
 2026-12-11 | Stream downloads retry stalls from the part file; offline waits instead of failing | CDN stalls failed rows on healthy Wi-Fi
 2026-12-11 | Player settings open floating cards beside their button; long language lists behind All languages | sheets covered the video while choosing; user picked mock B
+2026-12-11 | Player cards restyled: fixed tile grids, solid ink selection, header row, pointer at the button | cards looked bland and their buttons were uneven; user picked mock A

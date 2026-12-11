@@ -12,6 +12,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.fyiplayer.app.R
 import com.fyiplayer.app.ui.ChoiceTile
+import com.fyiplayer.app.ui.TileGrid
+import com.fyiplayer.app.ui.theme.Sizes
+import com.fyiplayer.app.ui.theme.fyiExtras
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import com.fyiplayer.app.ui.theme.Spacing
 
 /**
@@ -21,25 +27,34 @@ import com.fyiplayer.app.ui.theme.Spacing
  * is the track playing now. [onSelect] gets the id [PlaybackSession.selectAudioTrack] takes.
  * More tracks than [CARD_TRACK_LIMIT] adds "All languages", which calls [onShowAll].
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AudioTrackCard(
     placement: CardPlacement,
+    anchorX: Float,
     tracks: List<AudioTrackOption>,
     selectedTrackId: String?,
     onSelect: (String) -> Unit,
     onShowAll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val shown = cardTracks(tracks, tracks.firstOrNull { it.trackId == selectedTrackId }, CARD_TRACK_LIMIT)
-    PlayerCard(placement, onDismiss) {
-        CardTitle(stringResource(R.string.player_audio_language))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-            for (track in shown) {
-                ChoiceTile(label = track.label, selected = track.trackId == selectedTrackId, onClick = { onSelect(track.trackId) })
-            }
+    val selected = tracks.firstOrNull { it.trackId == selectedTrackId }
+    val shown = cardTracks(tracks, selected, CARD_TRACK_LIMIT)
+    val accent = MaterialTheme.fyiExtras.icons.audio
+    PlayerCard(placement, anchorX, onDismiss) {
+        CardHeader(stringResource(R.string.player_audio_language), selected?.let { splitTrackLabel(it.label).name }, accent) {
+            GlobeGlyph(tint = accent, size = Sizes.controlGlyph)
         }
-        if (shown.size < tracks.size) AllLanguagesButton(tracks.size, onShowAll)
+        TileGrid(2, shown, Modifier.padding(top = Spacing.s16)) { track, cell ->
+            val label = splitTrackLabel(track.label)
+            ChoiceTile(
+                label = label.name,
+                detail = label.note,
+                selected = track.trackId == selectedTrackId,
+                onClick = { onSelect(track.trackId) },
+                modifier = cell,
+            )
+        }
+        if (shown.size < tracks.size) AllLanguagesRow(tracks.size, onShowAll)
     }
 }
 

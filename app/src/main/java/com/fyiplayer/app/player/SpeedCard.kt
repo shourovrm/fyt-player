@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fyiplayer.app.R
+import com.fyiplayer.app.ui.ChoiceTile
+import com.fyiplayer.app.ui.TileGrid
 import com.fyiplayer.app.ui.theme.ControlShape
 import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Sizes
@@ -46,34 +48,26 @@ private const val PRESETS_PER_ROW = 5
  * card stays open so the user hears it.
  */
 @Composable
-fun SpeedCard(placement: CardPlacement, current: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
-    PlayerCard(placement, onDismiss) {
-        SpeedValue(current)
-        SpeedFineTune(current, onChange)
-        SectionLabel(R.string.player_speed_presets)
-        SpeedPresets(current, onChange)
+fun SpeedCard(placement: CardPlacement, anchorX: Float, current: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val numerals = MaterialTheme.typography.labelLarge.merge(NumeralStyle)
+    PlayerCard(placement, anchorX, onDismiss) {
+        CardHeader(stringResource(R.string.player_menu_speed), formatSpeed(current), ink) {
+            PathGlyph(SPEED_PATH_DATA, ink, Sizes.controlGlyph, Modifier)
+        }
+        Box(Modifier.padding(top = Spacing.s16)) { SpeedFineTune(current, onChange) }
+        CardSectionLabel(stringResource(R.string.player_speed_presets))
+        TileGrid(PRESETS_PER_ROW, PRESETS) { preset, cell ->
+            ChoiceTile(label = formatSpeed(preset), labelStyle = numerals, selected = current == preset, onClick = { onChange(preset) }, modifier = cell)
+        }
     }
 }
 
-@Composable
-private fun SpeedValue(current: Float) {
-    Text(
-        formatSpeed(current),
-        style = MaterialTheme.typography.headlineMedium.merge(NumeralStyle),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun SectionLabel(text: Int) {
-    Text(
-        stringResource(text),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = Spacing.s16, bottom = Spacing.s8),
-    )
-}
+// Material "speed" icon.
+private const val SPEED_PATH_DATA =
+    "M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"
+private const val MINUS_PATH_DATA = "M19 13H5v-2h14v2z"
+private const val PLUS_PATH_DATA = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"
 
 /** Minus, slider, plus. The buttons keep the slider's ends clear of the system back-gesture edge. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +78,7 @@ private fun SpeedFineTune(current: Float, onChange: (Float) -> Unit) {
     val fraction = (current - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)
     val accent = MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-        NudgeButton(R.string.player_speed_minus, R.string.player_speed_slower) { onChange(roundSpeed(current - SPEED_STEP)) }
+        NudgeButton(MINUS_PATH_DATA, R.string.player_speed_slower) { onChange(roundSpeed(current - SPEED_STEP)) }
         Slider(
             value = current,
             onValueChange = { onChange(snapSpeed(it)) },
@@ -111,61 +105,24 @@ private fun SpeedFineTune(current: Float, onChange: (Float) -> Unit) {
                 .height(Spacing.s40)
                 .semantics { contentDescription = sliderLabel; stateDescription = sliderState },
         )
-        NudgeButton(R.string.player_speed_plus, R.string.player_speed_faster) { onChange(roundSpeed(current + SPEED_STEP)) }
+        NudgeButton(PLUS_PATH_DATA, R.string.player_speed_faster) { onChange(roundSpeed(current + SPEED_STEP)) }
     }
 }
 
-/** Equal tiles, [PRESETS_PER_ROW] to a row. Material chips packed from the left edge and needed a
- *  scroll at 360 dp; the selected tile is outlined, not filled, so it does not glare. */
+// Drawn glyphs: material-icons-core has no Remove icon. Outlined like an unselected tile, so the
+// card has one button look.
 @Composable
-private fun SpeedPresets(current: Float, onChange: (Float) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-        for (row in PRESETS.chunked(PRESETS_PER_ROW)) {
-            SpeedPresetRow(row, current, onChange)
-        }
-    }
-}
-
-@Composable
-private fun SpeedPresetRow(presets: List<Float>, current: Float, onChange: (Float) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-        presets.forEach { preset ->
-            val selected = current == preset
-            val borderColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-            Surface(
-                onClick = { onChange(preset) },
-                shape = ControlShape,
-                color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, borderColor),
-                modifier = Modifier.weight(1f).height(Sizes.touchTarget).semantics { this.selected = selected },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        formatSpeed(preset),
-                        style = MaterialTheme.typography.labelMedium.merge(NumeralStyle),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-// A text glyph: material-icons-core has no Remove icon. A square tile, not FilledTonalIconButton,
-// whose shape is a circle.
-@Composable
-private fun NudgeButton(glyph: Int, description: Int, onClick: () -> Unit) {
+private fun NudgeButton(glyph: String, description: Int, onClick: () -> Unit) {
     val label = stringResource(description)
     Surface(
         onClick = onClick,
         shape = ControlShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = label },
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(glyph), style = MaterialTheme.typography.titleLarge)
+            PathGlyph(glyph, MaterialTheme.colorScheme.onSurface, Sizes.iconSmall, Modifier)
         }
     }
 }

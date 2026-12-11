@@ -3,6 +3,8 @@ package com.fyiplayer.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -14,16 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fyiplayer.app.ui.theme.ControlShape
-import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 
 /**
- * One choice in a compact picker card (fullscreen Quality, Download): a tile with [label] and an
- * optional smaller [detail] line under it, such as a file size. Same look as the Speed presets:
- * the selected tile is outlined, not filled, so it does not glare.
+ * One choice in a picker card (player settings, Download): [label], and an optional smaller
+ * [detail] line under it ("auto", a file size). One selection cue, as the design system asks:
+ * the selected tile is solid ink with light text; the others are the surface with a hairline.
+ * Width comes from [modifier]; in a [TileGrid] every tile of a row is the same width.
  */
 @Composable
 fun ChoiceTile(
@@ -33,16 +37,17 @@ fun ChoiceTile(
     detail: String? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
+    labelStyle: TextStyle = MaterialTheme.typography.labelLarge,
+    detailStyle: TextStyle = MaterialTheme.typography.labelSmall,
 ) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = ControlShape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
-        // Full-strength text on every available tile: a grey label read as "switched off".
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, borderColor),
+        color = if (selected) colors.primary else colors.surface,
+        contentColor = if (selected) colors.onPrimary else colors.onSurface,
+        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
         // Surface does not dim its content when disabled, so the alpha says "not available now".
         // A selected tile stays bright: it is the choice already made.
         modifier = modifier
@@ -54,16 +59,29 @@ fun ChoiceTile(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = Spacing.s16, vertical = Spacing.s8),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(label, style = labelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail != null) {
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                Text(detail, style = detailStyle, maxLines = 1, modifier = Modifier.alpha(0.72f))
+            }
+        }
+    }
+}
+
+/**
+ * [items] in rows of [columns] equal-width cells, 8 dp apart. A short last row keeps the same
+ * cell width as the full rows above it, so the grid never goes ragged.
+ */
+@Composable
+fun <T> TileGrid(columns: Int, items: List<T>, modifier: Modifier = Modifier, tile: @Composable (T, Modifier) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        for (row in items.chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+                for (item in row) {
+                    tile(item, Modifier.weight(1f))
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
