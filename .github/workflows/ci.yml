@@ -24,9 +24,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       # Same commands as `just check`. No keystore here, so the release APK is built unsigned.
-      - run: ./gradlew testReleaseUnitTest lintRelease assembleRelease
+      # --stacktrace: without it a failing task prints only its wrapper error, never the cause.
+      - run: ./gradlew testReleaseUnitTest lintRelease assembleRelease --stacktrace
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: reports
-          path: app/build/reports/
+          path: |
+            app/build/reports/
+            build/reports/problems/
