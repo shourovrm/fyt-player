@@ -5,10 +5,13 @@ import android.media.MediaExtractor
 import android.media.MediaMuxer
 import com.fyiplayer.app.core.MediaFormat
 import com.fyiplayer.app.core.Protocol
+import com.fyiplayer.app.player.FormatSelection
+import com.fyiplayer.app.player.FormatSelector
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -62,8 +65,8 @@ internal class StreamDownloader(private val client: OkHttpClient) {
         val recovery = UrlRecovery(reResolve)
         try {
             val ids = selector.split('+')
-            val first = formats.firstOrNull { it.formatId == ids[0] }
-                ?: return@withContext Outcome.Failed("this quality is no longer offered — pick again")
+            val found = if (selector == BEST_AUDIO_SELECTOR) bestAudio(formats) else formats.firstOrNull { it.formatId == ids[0] }
+            val first = found ?: return@withContext Outcome.Failed("this quality is no longer offered — pick again")
             // A manifest URL is a playlist, not a media file: fetching it "succeeds" instantly
             // and writes an .m3u8/.mpd as the finished video. Only concrete streams download.
             if (first.protocol != Protocol.PROGRESSIVE) {
@@ -178,7 +181,9 @@ internal class StreamDownloader(private val client: OkHttpClient) {
         onProgress: (Long) -> Unit,
     ): Long? {
         var source = recovery.current(format)
+        var stallsInARow = 0
         while (true) {
+            val bytesBefore = part.length()
             try {
                 return fetch(source, expected, part, signal, { recovery.urlsServedBytes = true }, onProgress)
             } catch (refused: HttpStatusException) {
@@ -187,6 +192,15 @@ internal class StreamDownloader(private val client: OkHttpClient) {
                 val fresh = recovery.recover(source)
                 if (signal.cancelled) throw CancelledDownload()
                 source = fresh ?: throw refused
+            } catch (dropped: IOException) {
+                // The media host stalls for 10-70 s on a healthy connection (socket timeout) or
+                // drops the connection. Wait and carry on from the bytes on disk, like NewPipe;
+                // only a run of stalls with no new bytes in between gives up.
+                if (signal.cancelled) throw CancelledDownload()
+                stallsInARow = if (part.length() > bytesBefore) 1 else stallsInARow + 1
+                if (stallsInARow > STALL_RETRY_DELAYS_MS.size) throw dropped
+                delay(STALL_RETRY_DELAYS_MS[stallsInARow - 1])
+                if (signal.cancelled) throw CancelledDownload()
             }
         }
     }
@@ -469,3 +483,13 @@ internal fun muxCompatibleAudio(
 
 private fun extensionOf(format: MediaFormat): String =
     format.container.ifBlank { if (format.isAudioOnly) "m4a" else "mp4" }
+
+/** Waits before each retry after a stall or dropped connection; one more stall than this fails the download. */
+private val STALL_RETRY_DELAYS_MS = listOf(2_000L, 5_000L, 10_000L, 20_000L, 30_000L)
+
+/** The same pick the picker offered as "Audio only", made again from a fresh resolve. */
+private fun bestAudio(formats: List<MediaFormat>): MediaFormat? {
+    val downloadable = formats.filter { it.protocol == Protocol.PROGRESSIVE }
+    val selection = FormatSelector.select(downloadable, Int.MAX_VALUE, audioOnly = true).selection
+    return (selection as? FormatSelection.Single)?.format
+}

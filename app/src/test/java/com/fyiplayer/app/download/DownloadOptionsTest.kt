@@ -71,6 +71,13 @@ class DownloadOptionsTest {
         assertEquals(5_000_000L, options.single().approxBytes)
     }
 
+    @Test fun `audio-only stores a selector that survives a re-resolve, not the stream's id`() {
+        val options = deriveDownloadOptions(listOf(fmt("a-minted-per-resolve", audio = "opus", bytes = 5_000_000)))
+
+        assertEquals(BEST_AUDIO_SELECTOR, options.single().formatId)
+        assertTrue(options.single().audioOnly)
+    }
+
     @Test fun `empty format list yields no options rather than crashing`() {
         assertTrue(deriveDownloadOptions(emptyList()).isEmpty())
     }
@@ -105,7 +112,7 @@ class DownloadOptionsTest {
         )
         val options = deriveDownloadOptions(formats, includeManifests = false)
 
-        assertEquals(listOf("v720+a", "a"), options.map { it.formatId })
+        assertEquals(listOf("v720+a", BEST_AUDIO_SELECTOR), options.map { it.formatId })
     }
 
     @Test fun `manifests stay available for the engine path`() {
@@ -115,6 +122,6 @@ class DownloadOptionsTest {
         )
         val options = deriveDownloadOptions(formats)
 
-        assertEquals(listOf("hls1080", "a"), options.map { it.formatId })
+        assertEquals(listOf("hls1080", BEST_AUDIO_SELECTOR), options.map { it.formatId })
     }
 }

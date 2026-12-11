@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
+import com.fyiplayer.app.download.DownloadQueue
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -87,7 +88,11 @@ class FyiApp : Application() {
 
         prefs.maxResolutionWifi.onEach { maxHeightWifi = it }.launchIn(appScope)
         prefs.maxResolutionMobile.onEach { maxHeightMobile = it }.launchIn(appScope)
-        prefs.downloadTreeUri.onEach { downloadTreeUri = it }.launchIn(appScope)
+        // Each new folder (and the first value at start) gets every finished download it lacks.
+        prefs.downloadTreeUri.onEach {
+            downloadTreeUri = it
+            appScope.launch { DownloadQueue.get(this@FyiApp).copyMissingToFolder() }
+        }.launchIn(appScope)
         combine(prefs.sponsorBlock, prefs.sponsorModes, prefs.sponsorWhitelist) { enabled, modes, whitelist ->
             SponsorPolicy(enabled = enabled, modes = modes, whitelistedChannels = whitelist)
         }.onEach { sponsorPolicy = it }.launchIn(appScope)

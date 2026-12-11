@@ -96,6 +96,15 @@ private val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/** Downloads remember the video's length, the picked quality and whether it is audio only. */
+private val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE downloads ADD COLUMN durationSeconds INTEGER")
+        db.execSQL("ALTER TABLE downloads ADD COLUMN qualityLabel TEXT")
+        db.execSQL("ALTER TABLE downloads ADD COLUMN audioOnly INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         WatchHistoryEntity::class,
@@ -109,7 +118,7 @@ private val MIGRATION_8_9 = object : Migration(8, 9) {
         SubscriptionEntity::class,
         FollowedPlaylistEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -129,7 +138,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "fyi-player.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .build()
                 .also { instance = it }
         }

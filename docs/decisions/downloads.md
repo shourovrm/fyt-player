@@ -1,6 +1,13 @@
 # Downloads: queue, stream downloader, export
 
 ## Current state
+- 2026-12-11 v0.4.4 (device-verified A059 debug unless noted; user picked mocks E, F, G):
+  - Cause of "can't find downloads": files live in Android/data (hidden); only downloads finished after the folder was picked were copied (3 of 17). `copyMissingToFolder` now copies every finished file + every .srt missing from the folder (same name and size = done; other size = cut short, replaced) at app start, on folder change and after each download. Copy failures are logged and shown, never swallowed. Device: 14 files copied, sizes match.
+  - Unfinished downloads can only be cancelled with their partial file (`CancelDownloadSheet` -> `cancelAndDelete`); "Remove from list" left an orphan .part nothing could resume (one found and deleted).
+  - Downloads screen: Downloading / Needs attention / Finished sections, progress bar, "Saved to <folder>" strip, Audio and In folder / Copying / Not copied tags, video length on the thumbnail (the old "23:39" was download time). DB v10: `durationSeconds`, `qualityLabel`, `audioOnly`.
+  - Picker = floating card (`DownloadPickerCard`): Video tiles, Audio only, Subtitles (.srt); stays open after a pick. One of video or audio per video (rows keyed by page URL).
+  - Persistence: a stalled or dropped stream retries from the part file (2/5/10/20/30 s, reset on progress; device: a 30 s socket timeout used to fail the row). Offline -> `WAITING_NETWORK`, requeued by a network callback; the service stays up with a "Waiting for network" notification meanwhile (NOT device-tested: Wi-Fi was not switched off). App start resumes RUNNING/QUEUED rows; the Android 15 timeout parks the row as QUEUED. Notification shows speed and time left.
+  - Audio-only selector is `bestaudio`, not the stream id: NewPipe mints a fresh audio id per resolve, so audio downloads could never resume or retry.
 
 - 2026-12-06 (unit-tested; NOT re-downloaded on device): `muxCompatibleAudio` swaps a codec-incompatible audio only for one of the SAME `audioTrackId` (or the original track when the selector id is unknown), else returns null and the download fails loudly. It picked the best bitrate across every language and saved a dub ("AI Agents for Beginners" came out non-English). Existing files keep their audio: re-download them.
 - 2026-12-06 (device-verified A059 debug): Downloads top bar has Shuffle all next to Play all; the selection bar has Play, Shuffle, Add to playlist (+, existing `SavePlaylistSheet`) and Delete. A playlist of downloads plays the files (the session prefers a download for any page URL). Adding to a playlist not run end to end (no test data written).
@@ -59,6 +66,8 @@ lambda.
   verified end-to-end on device (h264+aac mp4, ffprobe-clean).
 
 ## Gotchas
+
+- An audio stream's `formatId` changes on every resolve. Never store it as a download selector; use `BEST_AUDIO_SELECTOR`.
 
 - A YouTube row whose formatId starts with `engine:` downloads through yt-dlp; its selector is the text after the prefix. Do not strip the prefix anywhere except before the engine `-f`.
 - Since v0.2.24 the resolver fills `MediaFormat.filesizeBytes` for YouTube adaptive formats

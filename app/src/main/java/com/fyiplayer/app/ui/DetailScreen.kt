@@ -505,6 +505,7 @@ private fun VideoActionRow(
         DownloadQualityDialog(
             state = state,
             onSelect = { option: DownloadOption -> actions.confirmDownload(option) { message -> showToast(context, message) } },
+            onSubtitles = { actions.downloadSubtitles() },
             onDismiss = { actions.dismissDownloadPicker() },
         )
     }

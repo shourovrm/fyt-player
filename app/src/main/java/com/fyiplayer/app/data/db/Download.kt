@@ -1,5 +1,6 @@
 package com.fyiplayer.app.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -29,6 +30,11 @@ data class DownloadEntity(
     // action (download/SubtitleDownload.kt) -- kept because dropping a column needs a table
     // rebuild, not just an additive migration; always null going forward.
     val subtitleLanguageCode: String? = null,
+    // v9->v10, additive (MIGRATION_9_10): what the Downloads row shows for a finished file --
+    // the video's length on the thumbnail, the picked quality, and an Audio tag.
+    val durationSeconds: Int? = null,
+    val qualityLabel: String? = null,
+    @ColumnInfo(defaultValue = "0") val audioOnly: Boolean = false,
 )
 
 @Dao

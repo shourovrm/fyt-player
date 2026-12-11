@@ -352,3 +352,6 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-10 | PO-token attestation uses the WebView's own UA + desktop home (PipePipeClient f67df3e58) | SABR refused tokens ~60 s in; kids videos stopped at 1 min
 2026-12-10 | Extractor: upstream v5.6.2+3 merged; pot= on embedded-player URLs | yt-dlp #18051: web_embedded needs a video-id PO token; embedded currently answers SABR-only, so dormant
 2026-12-11 | Detail also follows Next/Previous buttons (counter renamed videoMoves) | page stayed on the old video when the queue bar or player skipped
+2026-12-11 | Player settings behind a ⋮ menu in portrait; landscape fullscreen shows every button | bottom row was crowded; user picked mocks B + C
+2026-12-11 | Finished downloads always copied to the picked folder, partial files deleted with their row | 14 of 17 downloads were never copied; Remove from list orphaned a .part
+2026-12-11 | Stream downloads retry stalls from the part file; offline waits instead of failing | CDN stalls failed rows on healthy Wi-Fi

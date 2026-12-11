@@ -65,5 +65,6 @@ fun DownloadSettings(prefs: Prefs) {
 
 internal fun prettyTreeUri(uri: String?, defaultLabel: String): String {
     if (uri == null) return defaultLabel
-    return Uri.decode(Uri.parse(uri).lastPathSegment ?: uri)
+    // A tree id reads "primary:Download/Videos"; the volume prefix means nothing to a reader.
+    return Uri.decode(Uri.parse(uri).lastPathSegment ?: uri).substringAfter(':')
 }

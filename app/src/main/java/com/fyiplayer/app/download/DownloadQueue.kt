@@ -2,7 +2,11 @@ package com.fyiplayer.app.download
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Environment
 import androidx.core.content.ContextCompat
 import com.fyiplayer.app.DiagLog
@@ -41,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -80,7 +85,19 @@ data class DownloadOption(
     val formatId: String,
     val label: String,
     val approxBytes: Long?,
+    /** The picker shows this one in its own Audio only section, apart from the video heights. */
+    val audioOnly: Boolean = false,
 )
+
+/** Where a finished download stands against the user's download folder. */
+sealed class FolderCopy {
+    object Copied : FolderCopy()
+    data class Copying(val fraction: Float) : FolderCopy()
+    object Failed : FolderCopy()
+}
+
+/** Stored selector of an audio-only download; see [deriveDownloadOptions]. */
+internal const val BEST_AUDIO_SELECTOR = "bestaudio"
 
 sealed class ResolveOutcome {
     data class Ready(val ref: VideoRef, val options: List<DownloadOption>) : ResolveOutcome()
@@ -178,6 +195,23 @@ class DownloadQueue private constructor(
     val rows: StateFlow<List<DownloadItem>> =
         repository.observe().stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    // Per finished row (by page URL), whether its file is in the user's download folder yet.
+    // Empty when no folder is picked. Filled by [copyMissingToFolder].
+    private val _folderCopies = MutableStateFlow<Map<String, FolderCopy>>(emptyMap())
+    val folderCopies: StateFlow<Map<String, FolderCopy>> = _folderCopies.asStateFlow()
+    private val folderSweep = Mutex()
+
+    init {
+        // A row parked as WAITING_NETWORK goes back in line the moment any network returns.
+        appContext.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    scope.launch { requeueWaiting() }
+                }
+            },
+        )
+    }
+
     /** Whether [pageUrl] has a finished download. Derived from [rows], no I/O. */
     fun isDownloaded(pageUrl: String): Flow<Boolean> =
         rows.map { items -> items.any { it.ref.pageUrl == pageUrl && it.state == DownloadState.COMPLETED } }
@@ -272,8 +306,7 @@ class DownloadQueue private constructor(
             if (!dir.exists()) dir.mkdirs()
             val out = File(dir, "${safeBaseName(ref)}.srt")
             out.writeText(srt)
-            // Best-effort copy into the user's chosen folder, same as the finished video.
-            treeUri()?.let { uri -> exportToTree(appContext, out, Uri.parse(uri)) }
+            scope.launch { copyMissingToFolder() }
             SubtitleOutcome.Saved
         }
     }
@@ -300,6 +333,8 @@ class DownloadQueue private constructor(
                 bytesDownloaded = 0,
                 totalBytes = option.approxBytes ?: 0L,
                 updatedAt = System.currentTimeMillis(),
+                qualityLabel = option.label,
+                audioOnly = option.audioOnly,
             ),
         )
         kickService()
@@ -353,9 +388,10 @@ class DownloadQueue private constructor(
      * since the service's own scope is about to die with it and blocking here would eat the few
      * seconds the system gives before it kills the process outright.
      */
-    suspend fun pauseActive() {
+    suspend fun parkActive() {
         val run = activeRun ?: return
-        setState(run.pageUrl, DownloadState.PAUSED)
+        // QUEUED, not PAUSED: the user did not pause it, so the next start carries on by itself.
+        setState(run.pageUrl, DownloadState.QUEUED)
         activeRun = null
         stopRun(run)
     }
@@ -364,6 +400,81 @@ class DownloadQueue private constructor(
     suspend fun resetStale() {
         rows.value.filter { it.state == DownloadState.RUNNING }
             .forEach { repository.upsert(it.copy(state = DownloadState.QUEUED, updatedAt = System.currentTimeMillis())) }
+    }
+
+    /**
+     * Called when the app opens: carries on with whatever was left unfinished when the process
+     * died or Android stopped the service. Reads Room directly, since [rows] may still be empty
+     * this early. Paused rows stay paused: the user chose that.
+     */
+    suspend fun resumeInterrupted() {
+        val unfinished = repository.observe().first().filter {
+            it.state == DownloadState.RUNNING || it.state == DownloadState.QUEUED ||
+                (it.state == DownloadState.WAITING_NETWORK && isOnline())
+        }
+        if (unfinished.isEmpty()) return
+        for (item in unfinished) setState(item.ref.pageUrl, DownloadState.QUEUED)
+        kickService()
+    }
+
+    private suspend fun requeueWaiting() {
+        val waiting = repository.observe().first().filter { it.state == DownloadState.WAITING_NETWORK }
+        if (waiting.isEmpty()) return
+        for (item in waiting) setState(item.ref.pageUrl, DownloadState.QUEUED)
+        kickService()
+    }
+
+    private fun isOnline(): Boolean {
+        val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    /**
+     * Copies every finished download (and every saved .srt) that is not yet in the user's download
+     * folder, so the folder always holds the full set, including files finished before the folder
+     * was picked. A file already there with the same size counts as copied; one with another size
+     * is a copy cut short and is replaced. One sweep at a time; a failure marks that row and the
+     * next sweep (app start, next finished download) tries again.
+     */
+    suspend fun copyMissingToFolder() = folderSweep.withLock {
+        withContext(Dispatchers.IO) {
+            val tree = treeUri()
+            if (tree == null) {
+                _folderCopies.value = emptyMap()
+                return@withContext
+            }
+            val treeUri = Uri.parse(tree)
+            val finished = repository.observe().first().filter { it.state == DownloadState.COMPLETED && it.filePath != null }
+            val present = try {
+                listTreeFiles(appContext, treeUri)
+            } catch (e: Exception) {
+                DiagLog.log("DownloadQueue", "folder unreadable ${e::class.simpleName}")
+                _folderCopies.value = finished.associate { it.ref.pageUrl to FolderCopy.Failed }
+                return@withContext
+            }
+            val subtitles = dir.listFiles { f -> f.extension == "srt" }.orEmpty().map { null to it }
+            val videos = finished.map { it.ref.pageUrl to File(it.filePath!!) }
+            for ((pageUrl, file) in videos + subtitles) {
+                if (!file.exists()) continue
+                val existing = present[file.name]
+                if (existing != null && existing.size == file.length()) {
+                    if (pageUrl != null) _folderCopies.update { it + (pageUrl to FolderCopy.Copied) }
+                    continue
+                }
+                val outcome = try {
+                    if (existing != null) DocumentsContract.deleteDocument(appContext.contentResolver, existing.documentUri)
+                    exportToTree(appContext, file, treeUri) { fraction ->
+                        if (pageUrl != null) _folderCopies.update { it + (pageUrl to FolderCopy.Copying(fraction)) }
+                    }
+                    FolderCopy.Copied
+                } catch (e: Exception) {
+                    DiagLog.log("DownloadQueue", "folder copy failed ${e::class.simpleName}")
+                    FolderCopy.Failed
+                }
+                if (pageUrl != null) _folderCopies.update { it + (pageUrl to outcome) }
+            }
+        }
     }
 
     /**
@@ -469,7 +580,7 @@ class DownloadQueue private constructor(
                 // Best-effort copy into the user's chosen folder, if any -- the row above is
                 // already COMPLETED and stays that way regardless of how this turns out; the
                 // private file it points at is what the in-app Downloads screen opens.
-                produced?.let { file -> treeUri()?.let { uri -> exportToTree(appContext, file, Uri.parse(uri)) } }
+                scope.launch { copyMissingToFolder() }
                 onFinished(finished, DownloadState.COMPLETED)
             }
             EngineOutcome.Cancelled -> setState(pageUrl, DownloadState.PAUSED) // no-op if row is gone
@@ -482,12 +593,15 @@ class DownloadQueue private constructor(
         message: String,
         onFinished: (DownloadItem, DownloadState) -> Unit,
     ) {
+        // Offline is not a failure: wait for the network callback instead of asking for a Retry.
+        val state = if (isOnline()) DownloadState.FAILED else DownloadState.WAITING_NETWORK
         val failed = rowWrites.withLock {
             if (run.removed) return@withLock null
             val current = repository.get(run.pageUrl) ?: return@withLock null
-            current.copy(state = DownloadState.FAILED, updatedAt = System.currentTimeMillis())
+            current.copy(state = state, updatedAt = System.currentTimeMillis())
                 .also { repository.upsert(it) }
         } ?: return
+        if (state == DownloadState.WAITING_NETWORK) return
         _errors.update { it + (run.pageUrl to message) }
         onFinished(failed, DownloadState.FAILED)
     }
@@ -742,7 +856,10 @@ internal fun deriveDownloadOptions(formats: List<MediaFormat>, includeManifests:
     val audioOption = FormatSelector.select(pool, Int.MAX_VALUE, audioOnly = true).selection?.let { selection ->
         val picked = selectionSummary(selection)
         if (picked.selector.isBlank() || picked.selector.contains(WEBVIEW_FORMAT_ID)) null
-        else DownloadOption(picked.selector, "Audio only", picked.bytes)
+        // The selector names no format id: an audio stream's id is minted fresh on every resolve,
+        // so a stored id could never be found again to resume or retry. StreamDownloader picks the
+        // best audio again from the fresh formats; yt-dlp reads the same word as its own selector.
+        else DownloadOption(BEST_AUDIO_SELECTOR, "Audio only", picked.bytes, audioOnly = true)
     }
     return videoOptions + listOfNotNull(audioOption)
 }

@@ -45,6 +45,10 @@ data class IconColours(
     val save: Color,
     val download: Color,
     val share: Color,
+    /** Marks the Audio only section of the download picker. */
+    val audio: Color,
+    /** Marks the Subtitles section of the download picker. */
+    val subtitles: Color,
     val sponsor: Color,
     val tileAccount: Color,
     val tileContent: Color,
@@ -66,6 +70,8 @@ private val LightIcons = IconColours(
     save = LightSave,
     download = LightDownload,
     share = LightShare,
+    audio = LightAudio,
+    subtitles = LightSubtitles,
     sponsor = LightSponsor,
     tileAccount = TileAccount,
     tileContent = TileContent,
@@ -87,6 +93,8 @@ private val DarkIcons = LightIcons.copy(
     save = DarkSave,
     download = DarkDownload,
     share = DarkShare,
+    audio = DarkAudio,
+    subtitles = DarkSubtitles,
     sponsor = DarkSponsor,
 )
 

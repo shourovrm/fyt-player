@@ -12,6 +12,7 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- 2026-12-11 v0.4.4 (debug on A059, device-verified unless noted): new player bar (⋮ menu, full fullscreen row, Quality card), downloads rework (folder copy of every finished file, sections, picker card with audio + subtitles, stall retries, network wait NOT device-tested). See playback.md, downloads.md.
 - 2026-12-10 v0.4.3: kids videos play past 1 min again (decoder TV variant, WebView-UA PO tokens, extractor v5.6.2).
   Emulator-verified only; check on A059. Embedded player now SABR-only, so its fetch is wasted work. See extraction.md.
 - 2026-12-06 v0.4.2 (debug build on A059, device-verified unless noted): download audio keeps its language (unit-tested only, re-download to check), Downloaded / Online switch, queue bar Prev/Next/Shuffle + close confirm, big Similar cards, Downloads shuffle + add to playlist. See downloads.md, playback.md, ui.md.

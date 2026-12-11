@@ -32,12 +32,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -76,6 +76,9 @@ import com.fyiplayer.app.data.repo.PlaylistRepository
 import com.fyiplayer.app.data.repo.youtubeThumbnailFor
 import com.fyiplayer.app.download.DownloadProgress
 import com.fyiplayer.app.download.DownloadQueue
+import com.fyiplayer.app.download.FolderCopy
+import com.fyiplayer.app.settings.prettyTreeUri
+import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.player.LabelledIconButton
 import com.fyiplayer.app.player.PlaybackSession
 import com.fyiplayer.app.player.ShuffleGlyph
@@ -103,6 +106,7 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
     val rows by queue.rows.collectAsStateWithLifecycle()
     val errors by queue.errors.collectAsStateWithLifecycle()
     val progress by queue.progress.collectAsStateWithLifecycle()
+    val folderCopies by queue.folderCopies.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     // No sheet defaults to the destructive choice -- see RemoveSheet.
@@ -112,6 +116,7 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
     // Selected downloads waiting for the Add to playlist sheet; null while it is closed.
     var addToPlaylist by remember { mutableStateOf<List<VideoRef>?>(null) }
     val app = rememberFyiApp()
+    val treeUri by app.prefs.downloadTreeUri.collectAsStateWithLifecycle(initialValue = null)
     val playlists = remember { PlaylistRepository(app.database.playlistDao(), app.database.playlistItemDao()) }
     // Page URLs of selected finished rows. Saved so a rotation keeps the selection.
     var selection by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
@@ -182,15 +187,26 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
             if (rows.isEmpty()) {
                 DownloadsEmptyState()
             } else {
+                val folderLabel = prettyTreeUri(treeUri, stringResource(R.string.settings_download_folder_default))
+                val sections = listOf(
+                    R.string.downloads_section_active to rows.filter { it.state in UNFINISHED_STATES },
+                    R.string.downloads_section_failed to rows.filter { it.state == DownloadState.FAILED },
+                    R.string.downloads_section_finished to completed,
+                )
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = Spacing.s8),
+                    contentPadding = PaddingValues(bottom = Spacing.s8),
                 ) {
-                    items(rows, key = { it.ref.pageUrl }) { item ->
+                    item { SaveLocationStrip(folderLabel) }
+                    for ((title, sectionRows) in sections) {
+                        if (sectionRows.isEmpty()) continue
+                        item(key = "section-$title") { SectionTitle(title, sectionRows.size) }
+                        items(sectionRows, key = { it.ref.pageUrl }) { item ->
                         DownloadRow(
                             item = item,
                             error = errors[item.ref.pageUrl],
                             liveProgress = progress[item.ref.pageUrl],
+                            folderCopy = folderCopies[item.ref.pageUrl],
                             selected = item.ref.pageUrl in selection,
                             selecting = selecting,
                             onClick = {
@@ -203,6 +219,7 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
                             onRetry = { scope.launch { queue.retry(item.ref.pageUrl) } },
                             onMore = { menuTarget = item },
                         )
+                        }
                     }
                 }
             }
@@ -211,13 +228,30 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
 
     menuTarget?.let { item ->
         DownloadMenuSheet(
+            item = item,
+            onPlay = { PlaybackSession.play(listOf(item.ref), 0); menuTarget = null },
             onOpenWithApp = { openDownloadedFile(context, item.filePath); menuTarget = null },
+            onShare = { shareDownloadedFile(context, item.filePath); menuTarget = null },
+            onSubtitles = {
+                scope.launch { showToast(context, subtitleMessage(context, queue.downloadSubtitles(item.ref))) }
+                menuTarget = null
+            },
+            onAddToPlaylist = { addToPlaylist = listOf(item.ref); menuTarget = null },
             onRemove = { removeTarget = item; menuTarget = null },
             onDismiss = { menuTarget = null },
         )
     }
 
-    removeTarget?.let { item ->
+    removeTarget?.takeIf { it.state != DownloadState.COMPLETED }?.let { item ->
+        CancelDownloadSheet(
+            onDelete = {
+                scope.launch { queue.cancelAndDelete(item.ref.pageUrl) }
+                removeTarget = null
+            },
+            onDismiss = { removeTarget = null },
+        )
+    }
+    removeTarget?.takeIf { it.state == DownloadState.COMPLETED }?.let { item ->
         val fileDeleteFailedMessage = stringResource(R.string.downloads_delete_failed)
         RemoveSheet(
             title = stringResource(R.string.downloads_remove_title),
@@ -331,15 +365,92 @@ private fun RemoveSheet(
     }
 }
 
-/** The per-row menu for a finished download. Both rows are plain actions, so neither is in error colour. */
+/** The per-row menu for a finished download: its file name, then the actions. Remove is the only red one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DownloadMenuSheet(onOpenWithApp: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+private fun DownloadMenuSheet(
+    item: DownloadItem,
+    onPlay: () -> Unit,
+    onOpenWithApp: () -> Unit,
+    onShare: () -> Unit,
+    onSubtitles: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
-            SheetRow(label = stringResource(R.string.downloads_open_with), color = MaterialTheme.colorScheme.onSurface, onClick = onOpenWithApp)
-            SheetRow(label = stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.onSurface, onClick = onRemove)
+            Text(item.ref.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Spacing.pageMargin))
+            // The app's own copy: the one the app plays. The folder copy carries the same name.
+            item.filePath?.let { path ->
+                Text(
+                    File(path).name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.pageMargin, vertical = Spacing.s8),
+                )
+            }
+            SheetRow(label = stringResource(R.string.downloads_play), color = onSurface, onClick = onPlay)
+            SheetRow(label = stringResource(R.string.downloads_open_with), color = onSurface, onClick = onOpenWithApp)
+            SheetRow(label = stringResource(R.string.downloads_share_file), color = onSurface, onClick = onShare)
+            SheetRow(label = stringResource(R.string.detail_download_captions), color = onSurface, onClick = onSubtitles)
+            SheetRow(label = stringResource(R.string.action_add_to_playlist), color = onSurface, onClick = onAddToPlaylist)
+            SheetRow(label = stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error, onClick = onRemove)
         }
+    }
+}
+
+/** The only way out of an unfinished download: its partial file goes with it, so nothing is
+ *  left in the app's folder that the list no longer knows about. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CancelDownloadSheet(onDelete: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.downloads_cancel_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.pageMargin, vertical = Spacing.s8),
+            )
+            Text(
+                stringResource(R.string.downloads_cancel_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.pageMargin),
+            )
+            SheetRow(label = stringResource(R.string.downloads_cancel_delete), color = MaterialTheme.colorScheme.error, onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            }
+            SheetRow(label = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurface, onClick = onDismiss)
+        }
+    }
+}
+
+/** Where downloads end up, once above the list instead of on every row. */
+@Composable
+private fun SaveLocationStrip(folderLabel: String) {
+    Text(
+        stringResource(R.string.downloads_saved_to, folderLabel),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.pageMargin, vertical = Spacing.s8)
+            .clip(RoundedCornerShape(Radius.s))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 10.dp, vertical = Spacing.s8),
+    )
+}
+
+@Composable
+private fun SectionTitle(title: Int, count: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Spacing.pageMargin, end = Spacing.pageMargin, top = Spacing.s16, bottom = Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -363,6 +474,7 @@ private fun DownloadRow(
     item: DownloadItem,
     error: String?,
     liveProgress: DownloadProgress?,
+    folderCopy: FolderCopy?,
     selected: Boolean,
     selecting: Boolean,
     onClick: () -> Unit,
@@ -374,6 +486,7 @@ private fun DownloadRow(
     onMore: () -> Unit,
 ) {
     val extras = MaterialTheme.fyiExtras
+    val unfinished = item.state in UNFINISHED_STATES
     Row(
         Modifier
             .fillMaxWidth()
@@ -398,34 +511,7 @@ private fun DownloadRow(
                 modifier = Modifier.padding(end = Spacing.s16),
             )
         }
-        Box(
-            Modifier.size(Sizes.thumbWidth, Sizes.thumbHeight).clip(RoundedCornerShape(Radius.m)).background(extras.surface3),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Same fallback ResultsList.kt's ResultRow uses for a Library/History row with no
-            // stored thumbnail -- youtubeThumbnailFor no-ops for a non-YouTube pageUrl.
-            val thumbnailUrl = item.ref.thumbnailUrl ?: youtubeThumbnailFor(item.ref.pageUrl)
-            if (thumbnailUrl != null) {
-                AsyncImage(model = thumbnailUrl, contentDescription = null, modifier = Modifier.fillMaxSize())
-            }
-            when (item.state) {
-                DownloadState.RUNNING -> ProgressRing(
-                    progress = progressFraction(item),
-                    label = stringResource(R.string.downloads_pause),
-                    onClick = onPause,
-                ) {
-                    PauseGlyph(tint = MaterialTheme.colorScheme.onSurface)
-                }
-                DownloadState.PAUSED -> ProgressRing(
-                    progress = progressFraction(item),
-                    label = stringResource(R.string.downloads_resume),
-                    onClick = onResume,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                }
-                else -> Unit
-            }
-        }
+        DownloadThumbnail(item)
         Column(Modifier.padding(start = Spacing.s16).weight(1f)) {
             Text(
                 item.ref.title,
@@ -433,24 +519,26 @@ private fun DownloadRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (unfinished) {
+                LinearProgressIndicator(
+                    progress = { progressFraction(item) },
+                    color = if (item.state == DownloadState.RUNNING) MaterialTheme.colorScheme.onSurface else extras.ink3,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    drawStopIndicator = {},
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+            }
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Failure is the one state worth a colour, and colour goes on a badge, not on body text.
-                if (item.state == DownloadState.FAILED) {
-                    Text(
-                        stringResource(R.string.downloads_state_failed),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onError,
-                        modifier = Modifier
-                            .padding(end = 6.dp)
-                            .clip(RoundedCornerShape(Radius.xs))
-                            .background(MaterialTheme.colorScheme.error)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    )
-                }
+                if (item.audioOnly) StateTag(stringResource(R.string.downloads_tag_audio), MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface)
+                if (item.state == DownloadState.COMPLETED) FolderTag(folderCopy)
                 Text(
                     statusLine(item, error, liveProgress),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = when (item.state) {
+                        DownloadState.FAILED -> MaterialTheme.colorScheme.error
+                        DownloadState.WAITING_NETWORK -> extras.warning
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -458,16 +546,18 @@ private fun DownloadRow(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             when (item.state) {
-                DownloadState.QUEUED, DownloadState.RUNNING, DownloadState.PAUSED -> IconButton(onClick = onRemove) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_cancel))
+                DownloadState.RUNNING -> {
+                    RoundAction(stringResource(R.string.downloads_pause), onPause) { PauseGlyph(tint = MaterialTheme.colorScheme.onSurface) }
+                    RemoveButton(onRemove)
+                }
+                DownloadState.QUEUED, DownloadState.WAITING_NETWORK -> RemoveButton(onRemove)
+                DownloadState.PAUSED -> {
+                    RoundAction(stringResource(R.string.downloads_resume), onResume) { Icon(Icons.Filled.PlayArrow, contentDescription = null) }
+                    RemoveButton(onRemove)
                 }
                 DownloadState.FAILED -> {
-                    IconButton(onClick = onRetry) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_retry))
-                    }
-                    IconButton(onClick = onRemove) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_clear))
-                    }
+                    RoundAction(stringResource(R.string.action_retry), onRetry) { Icon(Icons.Filled.Refresh, contentDescription = null) }
+                    RemoveButton(onRemove)
                 }
                 DownloadState.COMPLETED -> if (!selecting) {
                     IconButton(onClick = onMore) {
@@ -479,27 +569,83 @@ private fun DownloadRow(
     }
 }
 
-/**
- * The progress ring is the pause/resume button: a 48 dp target with the ring drawn around its
- * 24 dp glyph, so the ring shows how far the download has got and the tap changes its state.
- */
+/** Thumbnail with the video's length in its corner, or a note glyph for an audio-only file. */
 @Composable
-private fun ProgressRing(progress: Float, label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+private fun DownloadThumbnail(item: DownloadItem) {
     val extras = MaterialTheme.fyiExtras
-    IconButton(
+    Box(
+        Modifier.size(Sizes.thumbWidth, Sizes.thumbHeight).clip(RoundedCornerShape(Radius.m)).background(extras.surface3),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Same fallback ResultsList.kt's ResultRow uses for a Library/History row with no
+        // stored thumbnail -- youtubeThumbnailFor no-ops for a non-YouTube pageUrl.
+        val thumbnailUrl = item.ref.thumbnailUrl ?: youtubeThumbnailFor(item.ref.pageUrl)
+        if (item.audioOnly) {
+            Text(stringResource(R.string.download_glyph_audio), style = MaterialTheme.typography.headlineSmall, color = extras.icons.audio)
+        } else if (thumbnailUrl != null) {
+            AsyncImage(model = thumbnailUrl, contentDescription = null, modifier = Modifier.fillMaxSize())
+        }
+        item.ref.durationSeconds?.let { seconds ->
+            Text(
+                formatDuration(seconds),
+                style = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
+                color = extras.onVideo,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp)
+                    .clip(RoundedCornerShape(Radius.xs))
+                    .background(extras.videoScrim)
+                    .padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+/** Whether the finished file is in the user's folder yet. Nothing when no folder is picked. */
+@Composable
+private fun FolderTag(folderCopy: FolderCopy?) {
+    val extras = MaterialTheme.fyiExtras
+    when (folderCopy) {
+        FolderCopy.Copied -> StateTag(stringResource(R.string.downloads_tag_in_folder), extras.positive, MaterialTheme.colorScheme.surface)
+        is FolderCopy.Copying -> StateTag(
+            stringResource(R.string.downloads_tag_copying, (folderCopy.fraction * 100).roundToInt()),
+            extras.warning,
+            extras.onWarning,
+        )
+        FolderCopy.Failed -> StateTag(stringResource(R.string.downloads_tag_copy_failed), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+        null -> Unit
+    }
+}
+
+/** A small filled label before the status line. Colour goes on a tag, not on body text. */
+@Composable
+private fun StateTag(text: String, fill: Color, ink: Color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = ink,
+        maxLines = 1,
+        modifier = Modifier
+            .padding(end = 6.dp)
+            .clip(RoundedCornerShape(Radius.xs))
+            .background(fill)
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+    )
+}
+
+/** Pause, Resume or Retry: one outlined round button, the row's main action. */
+@Composable
+private fun RoundAction(label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+    OutlinedIconButton(
         onClick = onClick,
         modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = label },
-        colors = IconButtonDefaults.iconButtonColors(containerColor = extras.videoScrim, contentColor = extras.onVideo),
-    ) {
-        Box(Modifier.size(Sizes.button), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = extras.onVideoDim,
-            )
-            glyph()
-        }
+    ) { glyph() }
+}
+
+@Composable
+private fun RemoveButton(onRemove: () -> Unit) {
+    IconButton(onClick = onRemove) {
+        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.downloads_cancel_title))
     }
 }
 
@@ -515,41 +661,34 @@ private fun statusText(word: String?, numbers: List<String>): AnnotatedString = 
     }
 }
 
+/** "42%" and "88 MB of 210 MB" (or just the bytes while the total is unknown). */
+@Composable
+private fun amountSoFar(item: DownloadItem): List<String> {
+    val percent = "${(progressFraction(item) * 100).roundToInt()}%"
+    if (item.totalBytes <= 0) return listOf(formatBytes(item.bytesDownloaded))
+    return listOf(percent, stringResource(R.string.downloads_progress_of, formatBytes(item.bytesDownloaded), formatBytes(item.totalBytes)))
+}
+
 @Composable
 private fun statusLine(item: DownloadItem, error: String?, liveProgress: DownloadProgress?): AnnotatedString {
     return when (item.state) {
         DownloadState.QUEUED -> statusText(stringResource(R.string.downloads_state_queued), emptyList())
         DownloadState.RUNNING -> {
-            val percent = (progressFraction(item) * 100).roundToInt()
-            val amount = if (item.totalBytes > 0) {
-                stringResource(R.string.downloads_progress_of, formatBytes(item.bytesDownloaded), formatBytes(item.totalBytes))
-            } else {
-                formatBytes(item.bytesDownloaded)
-            }
             val speed = liveProgress?.speedBytesPerSecond?.takeIf { it > 0 }
                 ?.let { stringResource(R.string.downloads_speed, formatBytes(it.toLong())) }
             val remaining = liveProgress?.etaSeconds?.takeIf { it > 0 }
                 ?.let { stringResource(R.string.downloads_time_left, formatDuration(it.toInt())) }
-            statusText(null, listOfNotNull("$percent%", amount, speed, remaining))
+            statusText(null, amountSoFar(item) + listOfNotNull(speed, remaining))
         }
-        DownloadState.PAUSED -> statusText(stringResource(R.string.downloads_state_paused), listOf(formatBytes(item.bytesDownloaded)))
+        DownloadState.PAUSED -> statusText(stringResource(R.string.downloads_state_paused), amountSoFar(item))
+        DownloadState.WAITING_NETWORK -> statusText(stringResource(R.string.downloads_state_waiting), amountSoFar(item))
+        // Quality and size only. The download's own wall-clock time read like the video's length.
         DownloadState.COMPLETED -> {
             val size = if (item.totalBytes > 0) formatBytes(item.totalBytes) else null
-            val duration = downloadDuration(item)?.let { formatDuration(it) }
-            // Completed is the normal state, so the line carries no state word.
-            statusText(null, listOfNotNull(size, duration))
+            statusText(null, listOfNotNull(item.qualityLabel?.takeIf { !item.audioOnly }, size))
         }
-        // The Failed badge beside this line already names the state; only the reason is left.
-        DownloadState.FAILED -> AnnotatedString(error.orEmpty())
+        DownloadState.FAILED -> AnnotatedString(error ?: stringResource(R.string.downloads_state_failed))
     }
-}
-
-/** Wall-clock time from first RUNNING to COMPLETED (a paused stretch counts too -- "how long this
- *  took", not "how long the engine was actually busy"). Null until both timestamps exist. */
-private fun downloadDuration(item: DownloadItem): Int? {
-    val started = item.startedAt ?: return null
-    val finished = item.finishedAt ?: return null
-    return ((finished - started) / 1000).toInt().coerceAtLeast(0)
 }
 
 // internal, not private: [DownloadQualityDialog] (same package) formats approximate sizes too.
@@ -588,4 +727,27 @@ private fun openDownloadedFile(context: Context, filePath: String?) {
         // getUriForFile throws when the file sits outside every declared provider root.
         Toast.makeText(context, context.getString(R.string.downloads_cannot_open), Toast.LENGTH_LONG).show()
     }
+}
+
+/** The states that belong in the Downloading section: started or waiting to, not yet a file. */
+private val UNFINISHED_STATES = setOf(
+    DownloadState.QUEUED,
+    DownloadState.RUNNING,
+    DownloadState.PAUSED,
+    DownloadState.WAITING_NETWORK,
+)
+
+/** Same content:// route as [openDownloadedFile], handed to the share sheet instead of a viewer. */
+private fun shareDownloadedFile(context: Context, filePath: String?) {
+    val file = filePath?.let(::File)
+    if (file == null || !file.exists()) {
+        Toast.makeText(context, context.getString(R.string.downloads_file_missing), Toast.LENGTH_LONG).show()
+        return
+    }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val intent = Intent(Intent.ACTION_SEND)
+        .setType("video/*")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(intent, null))
 }

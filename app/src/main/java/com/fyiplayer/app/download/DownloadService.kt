@@ -11,6 +11,9 @@ import android.os.IBinder
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.fyiplayer.app.MainActivity
+import com.fyiplayer.app.R
+import com.fyiplayer.app.ui.formatBytes
+import com.fyiplayer.app.ui.formatDuration
 import com.fyiplayer.app.data.repo.DownloadItem
 import com.fyiplayer.app.data.repo.DownloadState
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -62,7 +66,13 @@ class DownloadService : Service() {
                         onProgress = { _, progress -> updateNotification(progress) },
                         onFinished = { item, state -> postFinishedNotification(item, state) },
                     )
-                    if (!progressed) break
+                    if (progressed) continue
+                    // Offline rows keep the service (and so the process and its network callback)
+                    // alive until the callback puts them back in line; then the loop drains them.
+                    val waiting = queue.rows.value.count { it.state == DownloadState.WAITING_NETWORK }
+                    if (waiting == 0) break
+                    getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildWaitingNotification(waiting))
+                    queue.rows.first { rows -> rows.none { it.state == DownloadState.WAITING_NETWORK } }
                 }
                 // Queue drained: take the ongoing notification down with it, or it lingers
                 // showing the last row's stale "Starting…"/percent even though nothing is running
@@ -80,9 +90,9 @@ class DownloadService : Service() {
     /**
      * Android 15 caps a `dataSync` foreground service's total run time. At the cap the system
      * calls this; if the service isn't stopped within a few seconds it kills the app with an
-     * unhandled foreground-service-timeout exception. So: stop the drain loop, park the running
-     * row as PAUSED (resumable via `--continue` on the next start), and take the notification
-     * down with the service.
+     * unhandled foreground-service-timeout exception. So: stop the drain loop, put the running
+     * row back in line as QUEUED (the next app start resumes it by itself, see
+     * [DownloadQueue.resumeInterrupted]), and take the notification down with the service.
      *
      * Runs on its own scope: [scope] dies with [onDestroy], and blocking here would eat the few
      * seconds we're given. If the process dies before the park write lands, [DownloadQueue.resetStale]
@@ -91,7 +101,7 @@ class DownloadService : Service() {
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     override fun onTimeout(startId: Int, fgsType: Int) {
         loopJob?.cancel()
-        CoroutineScope(Dispatchers.IO).launch { queue.pauseActive() }
+        CoroutineScope(Dispatchers.IO).launch { queue.parkActive() }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -109,10 +119,27 @@ class DownloadService : Service() {
         val percent = progress.percent?.toInt()
         if (percent != null && percent == lastNotifiedPercent) return
         if (percent != null) lastNotifiedPercent = percent
-        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(percent))
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(percent, progress))
     }
 
-    private fun buildNotification(percent: Int?): Notification {
+    /** "42% · 1.4 MB/s · 1:05 left": the same facts the Downloads row shows. */
+    private fun progressText(percent: Int, progress: DownloadProgress?): String {
+        val parts = mutableListOf("$percent%")
+        progress?.speedBytesPerSecond?.takeIf { it > 0 }?.let { parts += getString(R.string.downloads_speed, formatBytes(it.toLong())) }
+        progress?.etaSeconds?.takeIf { it > 0 }?.let { parts += getString(R.string.downloads_time_left, formatDuration(it.toInt())) }
+        return parts.joinToString(" · ")
+    }
+
+    private fun buildWaitingNotification(waiting: Int): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(resources.getQuantityString(R.plurals.downloads_notification_waiting, waiting, waiting))
+            .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+
+    private fun buildNotification(percent: Int?, progress: DownloadProgress? = null): Notification {
         val item = activeItem()
         val title = item?.ref?.title ?: "Downloading"
         val openApp = PendingIntent.getActivity(
@@ -124,7 +151,7 @@ class DownloadService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
-            .setContentText(if (percent != null) "$percent%" else "Starting…")
+            .setContentText(if (percent != null) progressText(percent, progress) else getString(R.string.downloads_notification_starting))
             .setContentIntent(openApp)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

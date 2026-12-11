@@ -13,6 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import com.fyiplayer.app.download.DownloadQueue
+import kotlinx.coroutines.launch
 import com.fyiplayer.app.player.MiniPlayer
 import com.fyiplayer.app.player.QueueBar
 import com.fyiplayer.app.ui.AppScaffold
@@ -77,6 +80,9 @@ class MainActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        // Here and not in FyiApp: the activity is in the foreground, the one moment Android
+        // always lets the download service start.
+        lifecycleScope.launch { DownloadQueue.get(this@MainActivity).resumeInterrupted() }
         setContent {
             FyiTheme {
                 AppScaffold(

@@ -115,7 +115,7 @@ class VideoActions internal constructor(
                 },
             )
         }
-        downloadPicker = null
+        // The picker stays open after a pick: subtitles can be added for the same video.
     }
 
     fun dismissDownloadPicker() {
@@ -126,16 +126,16 @@ class VideoActions internal constructor(
      *  one caption track): resolves, picks a track ([DownloadQueue.downloadSubtitles]), saves
      *  `.srt`, and reports the outcome as a toast. */
     fun downloadSubtitles() {
-        scope.launch {
-            val message = when (val outcome = downloads.downloadSubtitles(ref)) {
-                SubtitleOutcome.Saved -> context.getString(R.string.detail_captions_saved)
-                SubtitleOutcome.NoSubtitles -> context.getString(R.string.detail_captions_none)
-                SubtitleOutcome.Unsupported -> context.getString(R.string.detail_captions_unsupported)
-                is SubtitleOutcome.Failed -> outcome.message
-            }
-            showToast(context, message)
-        }
+        scope.launch { showToast(context, subtitleMessage(context, downloads.downloadSubtitles(ref))) }
     }
+}
+
+/** The toast for a "Download subtitles" outcome; shared by this sheet and the Downloads menu. */
+internal fun subtitleMessage(context: Context, outcome: SubtitleOutcome): String = when (outcome) {
+    SubtitleOutcome.Saved -> context.getString(R.string.detail_captions_saved)
+    SubtitleOutcome.NoSubtitles -> context.getString(R.string.detail_captions_none)
+    SubtitleOutcome.Unsupported -> context.getString(R.string.detail_captions_unsupported)
+    is SubtitleOutcome.Failed -> outcome.message
 }
 
 @Composable
@@ -192,11 +192,10 @@ fun VideoActionSheet(ref: VideoRef, onDismiss: () -> Unit) {
     actions.downloadPicker?.let { state ->
         DownloadQualityDialog(
             state = state,
-            onSelect = { option: DownloadOption ->
-                actions.confirmDownload(option) { message -> showToast(context, message) }
-                onDismiss()
-            },
-            onDismiss = { actions.dismissDownloadPicker() },
+            onSelect = { option: DownloadOption -> actions.confirmDownload(option) { message -> showToast(context, message) } },
+            onSubtitles = { actions.downloadSubtitles() },
+            // The card stays open after a pick (subtitles can follow), so closing it closes this sheet too.
+            onDismiss = { actions.dismissDownloadPicker(); onDismiss() },
         )
     }
 }

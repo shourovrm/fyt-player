@@ -168,4 +168,33 @@
     <string name="downloads_no_app">No app can open this.</string>
     <string name="downloads_cannot_open">Cannot open this download.</string>
     <string name="downloads_open_with">Open with another app</string>
+    <string name="downloads_section_active">Downloading</string>
+    <string name="downloads_section_failed">Needs attention</string>
+    <string name="downloads_section_finished">Finished</string>
+    <string name="downloads_saved_to">Saved to %1$s</string>
+    <string name="downloads_state_waiting">No connection</string>
+    <string name="downloads_tag_audio">Audio</string>
+    <string name="downloads_tag_in_folder">In folder</string>
+    <string name="downloads_tag_copying">Copying %1$d%%</string>
+    <string name="downloads_tag_copy_failed">Not copied</string>
+    <string name="downloads_cancel_title">Cancel download</string>
+    <string name="downloads_cancel_body">The part downloaded so far is deleted.</string>
+    <string name="downloads_cancel_delete">Delete partial download</string>
+    <string name="downloads_play">Play</string>
+    <string name="downloads_notification_starting">Starting…</string>
+    <plurals name="downloads_notification_waiting">
+        <item quantity="one">Waiting for network · %1$d download</item>
+        <item quantity="other">Waiting for network · %1$d downloads</item>
+    </plurals>
+    <string name="downloads_share_file">Share file</string>
+    <string name="download_picker_title">Download</string>
+    <string name="download_picker_hint">You can pick more than one category.</string>
+    <string name="download_section_video">Video</string>
+    <string name="download_section_audio">Audio only</string>
+    <string name="download_section_subtitles">Subtitles</string>
+    <string name="download_audio_best">Best quality</string>
+    <string name="download_subtitles_srt">.srt file</string>
+    <string name="download_queued">Queued</string>
+    <string name="download_glyph_audio">♪</string>
+    <string name="download_saves_to">Saves to %1$s</string>
 </resources>
