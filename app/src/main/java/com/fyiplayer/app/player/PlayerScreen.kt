@@ -2,6 +2,7 @@
 
 package com.fyiplayer.app.player
 
+import android.content.res.Configuration
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -137,6 +138,7 @@ fun PlayerScreen(
     var showSleepTimerSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
     var showChaptersSheet by remember { mutableStateOf(false) }
+    var showMenuSheet by remember { mutableStateOf(false) }
     var seekThumbs by remember { mutableStateOf<SeekThumbnails?>(null) }
 
     LaunchedEffect(state.current?.pageUrl) {
@@ -168,6 +170,9 @@ fun PlayerScreen(
     // PipePipe re-asserts the same way, made safe there and here by layout never depending on
     // bar visibility while fullscreen).
     val orientation = LocalConfiguration.current.orientation
+    // Only a landscape fullscreen is wide enough for every button; a portrait video's fullscreen
+    // stays portrait and keeps the compact row plus the ⋮ menu.
+    val allButtonsOnRow = fullscreen && orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(fullscreen, orientation) {
         if (fullscreen) activity?.let { setSystemBarsVisible(it, false) }
     }
@@ -385,18 +390,11 @@ fun PlayerScreen(
                             TransportSkipButton(forward = true) { PlaybackSession.skipNext(); interact() }
                         }
                     }
-                    // Top-right corner, both orientations: chapters, captions, dub. Hidden with the rest
-                    // of the controls; each button draws nothing when it has nothing to offer.
-                    PlayerTopActions(
-                        audioTracks = state.availableAudioTracks,
-                        onOpenAudioTracks = { interact(); showAudioSheet = true },
-                        chapters = chapters,
-                        onOpenChapters = { interact(); showChaptersSheet = true },
-                        captionsAvailable = state.availableCaptions.isNotEmpty(),
-                        captionsSelected = state.selectedCaptionLanguage != null,
-                        onOpenCaptions = { interact(); showCaptionSheet = true },
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    )
+                    // Top-right ⋮, hidden with the rest of the controls. A landscape fullscreen has
+                    // every button on the bottom row, so it needs no menu.
+                    if (!allButtonsOnRow) {
+                        PlayerTopActions(onOpenMenu = { interact(); showMenuSheet = true }, modifier = Modifier.align(Alignment.TopEnd))
+                    }
                     // Fullscreen hides the Detail page, so the video title and channel go here.
                     state.current?.takeIf { fullscreen }?.let { video ->
                         Column(
@@ -437,18 +435,21 @@ fun PlayerScreen(
                 }
                 // Always mounted: collapsed it is the thin idle line whose dot starts a drag
                 // (and brings the controls up), expanded it is the full bottom chrome.
-                ControlBar(
-                    seekThumbs = seekThumbs,
-                    fullscreen = fullscreen,
-                    expanded = controlsVisible,
-                    onToggleFullscreen = { interact(); onToggleFullscreen() },
-                    onOpenQuality = { interact(); showQualitySheet = true },
-                    qualityButtonText = qualityLabel(
+                val controls = PlayerControls(
+                    chapters = chapters,
+                    onOpenChapters = { interact(); showChaptersSheet = true },
+                    captionsAvailable = state.availableCaptions.isNotEmpty(),
+                    captionsSelected = state.selectedCaptionLanguage != null,
+                    onOpenCaptions = { interact(); showCaptionSheet = true },
+                    audioTracks = state.availableAudioTracks,
+                    onOpenAudioTracks = { interact(); showAudioSheet = true },
+                    qualityText = qualityLabel(
                         selectedHeight = state.selectedHeight,
                         isAuto = state.qualityIsAuto,
                         autoText = stringResource(R.string.player_quality_auto),
                     ),
                     qualitySource = state.source,
+                    onOpenQuality = { interact(); showQualitySheet = true },
                     speedLabel = formatSpeed(state.speed),
                     speedChanged = state.speed != 1f,
                     onOpenSpeed = { interact(); showSpeedSheet = true },
@@ -457,10 +458,22 @@ fun PlayerScreen(
                     onToggleLoop = { interact(); PlaybackSession.toggleLoop() },
                     autoplayNext = autoplayNext,
                     onToggleAutoplayNext = { interact(); onToggleAutoplayNext() },
+                    fullscreen = fullscreen,
+                    onToggleFullscreen = { interact(); onToggleFullscreen() },
+                )
+                ControlBar(
+                    seekThumbs = seekThumbs,
+                    fullscreen = fullscreen,
+                    expanded = controlsVisible,
                     chapters = chapters,
                     onScrubbingChange = { scrubbing = it; if (it) interact() },
                     modifier = Modifier.align(Alignment.BottomStart),
-                )
+                ) {
+                    if (allButtonsOnRow) FullControlButtons(controls) else CompactControlButtons(controls)
+                }
+                if (showMenuSheet) {
+                    PlayerMenuSheet(controls, onDismiss = { showMenuSheet = false })
+                }
 
                 val sponsorOffer by PlaybackSession.sponsorOffer.collectAsState()
                 sponsorOffer?.let { offer ->
@@ -479,7 +492,18 @@ fun PlayerScreen(
                     modifier = Modifier.align(Alignment.BottomStart).padding(bottom = Spacing.s56),
                 )
 
-                if (showQualitySheet) {
+                if (showQualitySheet && fullscreen) {
+                    QualityCard(
+                        heights = state.availableHeights,
+                        playingHeight = state.selectedHeight,
+                        isAuto = state.qualityIsAuto,
+                        source = state.source,
+                        onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
+                        onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
+                        onDismiss = { showQualitySheet = false },
+                    )
+                }
+                if (showQualitySheet && !fullscreen) {
                     QualitySheet(
                         heights = state.availableHeights,
                         playingHeight = state.selectedHeight,

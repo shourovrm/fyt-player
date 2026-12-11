@@ -3,11 +3,10 @@ package com.fyiplayer.app.player
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import com.fyiplayer.app.R
 import com.fyiplayer.app.core.Chapter
 import com.fyiplayer.app.core.SeekThumbnails
-import com.fyiplayer.app.ui.theme.ControlShape
 import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
@@ -71,16 +69,9 @@ import com.fyiplayer.app.ui.theme.fyiExtras
  *    icon buttons right) and the bar on the video's edge, full width (YouTube); in fullscreen the
  *    bar 24dp in from the screen sides with the row BELOW it (PipePipe -- the thumb otherwise sits
  *    under the rounded screen corner).
- * The row is the time label, then targets of at least 40dp: Sleep timer, Speed, Quality, Loop,
- * Fullscreen. Captions moved to the top-right corner (PlayerTopActions). The budget below predates
- * the Sleep timer's 40dp; check font scale 1.3 with an hour-long video after changing the row. Speed and Quality both draw their
- * current value as text: Quality is an outlined badge with the playing height or "Auto", and
- * it is the only target wider than 40dp. Budget at the default font scale: the three 40dp targets
- * are 120dp, the badge is about 45dp for a four-digit height, and the label is about 105dp (an
- * hour-long "1:02:03 / 1:41:12"). That is about 270dp of the 340dp between the 10dp side paddings
- * on a 360dp-wide row, leaving about 70dp. The badge is estimated, not measured. Fullscreen
- * drops that 10dp gutter (the 24dp inset is already there): a portrait video keeps a portrait
- * fullscreen, and at 360dp the 10dp gutter on top of the inset left only 292dp for the same row. The bar stays
+ * The row is the time label, then [buttons]: the caller picks the set (PlayerControlRow.kt). The
+ * compact set (Captions, Dub, Fullscreen) fits any width; the full set needs a landscape screen.
+ * Fullscreen drops the 10dp portrait gutter (the 24dp inset is already there). The bar stays
  * on its own full-width line so the thumb never shifts sideways when a drag on the idle line
  * expands the chrome.
  * The thumb is bigger under the finger; the 40dp-tall touch target never changes.
@@ -91,21 +82,10 @@ internal fun ControlBar(
     seekThumbs: SeekThumbnails?,
     fullscreen: Boolean,
     expanded: Boolean,
-    onToggleFullscreen: () -> Unit,
-    onOpenQuality: () -> Unit,
-    qualityButtonText: String,
-    qualitySource: PlaybackSource?,
-    speedLabel: String,
-    speedChanged: Boolean,
-    onOpenSpeed: () -> Unit,
-    onOpenSleepTimer: () -> Unit,
-    looping: Boolean,
-    onToggleLoop: () -> Unit,
-    autoplayNext: Boolean,
-    onToggleAutoplayNext: () -> Unit,
     chapters: List<Chapter>,
     onScrubbingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    buttons: @Composable RowScope.() -> Unit,
 ) {
     // Collected HERE, not by the caller (PlayerScreen) -- this is the one 500ms-ticking read in
     // the whole player screen; keeping it local to the seek bar means the tick recomposes just
@@ -278,49 +258,7 @@ internal fun ControlBar(
                 style = MaterialTheme.typography.labelMedium.merge(NumeralStyle),
             )
             Box(modifier = Modifier.weight(1f))
-            ControlIcon(description = stringResource(R.string.player_sleep_timer), onClick = onOpenSleepTimer) {
-                SleepTimerGlyph(tint = extras.onVideo, size = Sizes.controlGlyph)
-            }
-            ControlIcon(description = stringResource(R.string.player_menu_speed), onClick = onOpenSpeed) {
-                // An outline marks any non-default speed. A filled pill was the brightest thing
-                // on the bar (reported: "too white").
-                if (speedChanged) {
-                    // The gap keeps this outline from touching the quality badge's outline.
-                    Box(Modifier.padding(horizontal = 4.dp)) { QualityBadge(speedLabel) }
-                } else {
-                    Text(
-                        speedLabel,
-                        color = extras.onVideo,
-                        style = MaterialTheme.typography.labelMedium.merge(NumeralStyle),
-                        maxLines = 1,
-                    )
-                }
-            }
-            ControlIcon(description = stringResource(R.string.player_menu_quality), onClick = onOpenQuality) {
-                QualityBadge(qualityButtonText, qualitySource)
-            }
-            AutoplaySwitch(checked = autoplayNext, onToggle = onToggleAutoplayNext)
-            ControlIcon(
-                description = stringResource(if (looping) R.string.player_loop_stop else R.string.player_loop),
-                onClick = onToggleLoop,
-            ) {
-                // Outlined while on, the same mark the Speed button uses for a non-default value:
-                // a colour change alone vanished, since every glyph on the bar is already white.
-                val loopMark = if (looping) {
-                    Modifier.border(Sizes.badgeBorder, extras.onVideo, ControlShape).padding(4.dp)
-                } else {
-                    Modifier
-                }
-                Box(loopMark) { RepeatGlyph(tint = extras.onVideo, size = Sizes.controlGlyph) }
-            }
-            ControlIcon(
-                description = stringResource(
-                    if (fullscreen) R.string.player_fullscreen_exit else R.string.player_fullscreen_enter,
-                ),
-                onClick = onToggleFullscreen,
-            ) {
-                FullscreenGlyph(fullscreen = fullscreen, tint = extras.onVideo, size = Sizes.controlGlyph)
-            }
+            buttons()
         }
     }
 
@@ -364,27 +302,6 @@ internal fun ControlBar(
         // and expanded, so the bar never jumps when controls appear.
         Box(Modifier.fillMaxWidth().height(Spacing.s40).offset(y = if (fullscreen) 0.dp else Spacing.s16)) { slider() }
         if (expanded && fullscreen) Box(Modifier.padding(bottom = 6.dp)) { row() }
-    }
-}
-
-/** A control for the bottom row, 40dp minimum and wider only when its content needs it (the
- *  quality badge). Plain clickable box, not [IconButton]: IconButton enforces a 48dp minimum
- *  interactive size, and five of them would overflow a 360dp row. */
-@Composable
-private fun ControlIcon(
-    description: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = Spacing.s40, minHeight = Spacing.s40)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
     }
 }
 

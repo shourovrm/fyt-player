@@ -21,6 +21,8 @@
 
     <!-- control-row icon descriptions: the icons draw no words, so these are what a screen reader says -->
     <string name="player_menu_quality">Quality</string>
+    <string name="player_menu_more">Player settings</string>
+    <string name="player_menu_autoplay">Autoplay next video</string>
     <string name="player_menu_speed">Speed</string>
     <string name="player_menu_captions">Captions</string>
     <string name="player_loop">Loop video</string>
