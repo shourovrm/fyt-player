@@ -127,7 +127,7 @@ DB v8; one-shot LibraryViewModel backfill also fills a blank title from `SearchP
 "Download subtitles" = long-press sheet item (rows + Detail title long-press), always `.srt`
 via `fmt=vtt` + `vttToSrt`, English preferred, no checkbox in the quality sheet; autoplay next =
 first non-short of `detail.related` (title search fallback); Detail follows automatic
-advances (`PlayerState.autoAdvances` counter, survives play()'s state reset -- `current` is
+advances and Next / Previous buttons (`PlayerState.videoMoves` counter, survives play()'s state reset -- `current` is
 null right after play(), so Detail reads `queue[index]`).
 
 2026-08-25 (v0.2.19) Home "Local" chip (first after For you): three YouTube searches -- song /

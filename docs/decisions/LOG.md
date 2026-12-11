@@ -351,3 +351,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-10 | Local decoder fetches the TV player variant | bundled EJS solver fails on main base.js (addOnDisposeCallback); yt-dlp switched to tv on 2026.11.23
 2026-12-10 | PO-token attestation uses the WebView's own UA + desktop home (PipePipeClient f67df3e58) | SABR refused tokens ~60 s in; kids videos stopped at 1 min
 2026-12-10 | Extractor: upstream v5.6.2+3 merged; pot= on embedded-player URLs | yt-dlp #18051: web_embedded needs a video-id PO token; embedded currently answers SABR-only, so dormant
+2026-12-11 | Detail also follows Next/Previous buttons (counter renamed videoMoves) | page stayed on the old video when the queue bar or player skipped

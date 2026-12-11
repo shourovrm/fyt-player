@@ -191,11 +191,11 @@ fun DetailScreen(
         startedOnce = true
     }
 
-    // Playback moved on by itself (autoplay next / queue auto-advance): open that video's page so
-    // the page and the player never disagree. Keyed on the counter, not on `current`, so a user
-    // tapping a Similar row (which already navigates) can't double-push during the nav overlap.
+    // Playback moved to another video without a page tap (autoplay, auto-advance, Next / Previous):
+    // open that video's page so the page and the player never disagree. Keyed on the counter, not
+    // on `current`, so a user tapping a Similar row (which already navigates) can't double-push.
     LaunchedEffect(pageUrl) {
-        PlaybackSession.state.map { it.autoAdvances }.drop(1).distinctUntilChanged().collect {
+        PlaybackSession.state.map { it.videoMoves }.drop(1).distinctUntilChanged().collect {
             // queue[index], not `current`: play() publishes the queue synchronously but `current`
             // only once the resolve lands, and the counter bumps right after play().
             val st = PlaybackSession.state.value

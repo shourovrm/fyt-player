@@ -101,9 +101,10 @@ data class PlayerState(
     val speed: Float = 1f,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val shuffled: Boolean = false,
-    /** Bumped each time playback moves to another video on its own (queue auto-advance, autoplay
-     *  next). Detail follows it so the watch page never shows video A while B plays. */
-    val autoAdvances: Int = 0,
+    /** Bumped each time playback moves to another video without a page tap opening it: queue
+     *  auto-advance, autoplay next, and the Next / Previous buttons (player, queue bar, mini player,
+     *  notification). Detail follows it so the watch page never shows video A while B plays. */
+    val videoMoves: Int = 0,
     // Real decoder-reported frame size, 0 until the first frame. Fullscreen orientation locks to
     // this once known, instead of forcing landscape on a portrait video (see applyAspectOrientation).
     val videoWidth: Int = 0,
@@ -461,12 +462,12 @@ object PlaybackSession {
         null
     }
 
-    /** Plays [next] as a new single-video queue; Detail follows through [PlayerState.autoAdvances].
+    /** Plays [next] as a new single-video queue; Detail follows through [PlayerState.videoMoves].
      *  The calling coroutine is [autoplayJob], which play() -> startAt() would cancel, so detach first. */
     private fun playAutoplayed(next: VideoRef) {
         autoplayJob = null
         play(listOf(next), 0)
-        _state.update { it.copy(autoAdvances = it.autoAdvances + 1) }
+        _state.update { it.copy(videoMoves = it.videoMoves + 1) }
     }
 
     /** Looks up what plays after [endedIndex] finished, and starts it unless the user moved on
@@ -602,7 +603,7 @@ object PlaybackSession {
         _state.value = PlayerState(
             index = index, queueSize = queue.size, queue = queue, queueTitle = queueTitle,
             isPlaying = player.isPlaying, speed = player.playbackParameters.speed,
-            autoAdvances = _state.value.autoAdvances, // a counter, must survive the reset
+            videoMoves = _state.value.videoMoves, // a counter, must survive the reset
         )
         _progress.value = PlaybackProgress()
         refreshSessionCommands()
@@ -699,9 +700,11 @@ object PlaybackSession {
             trimConsumedWindow()
             player.play()
             prefetchNext()
+            _state.update { it.copy(videoMoves = it.videoMoves + 1) }
             return
         }
         switchToItem(target)
+        _state.update { it.copy(videoMoves = it.videoMoves + 1) }
     }
 
     /** Back one item. Always re-resolves: only the current item and the one ahead of it are ever
@@ -710,6 +713,7 @@ object PlaybackSession {
         ensureInit()
         val target = QueueMath.previousIndex(index, queue.size, _state.value.repeatMode, order) ?: return
         switchToItem(target)
+        _state.update { it.copy(videoMoves = it.videoMoves + 1) }
     }
 
     /** Jump to an arbitrary queue position — what tapping a row in the queue list does. Always
@@ -1706,7 +1710,7 @@ object PlaybackSession {
             index = target
             val readyItem = prepared?.takeIf { it.queueIndex == target }
             if (readyItem != null) adoptPrepared(readyItem, resetFirstFrame = false) else publishQueueState()
-            _state.update { it.copy(autoAdvances = it.autoAdvances + 1) }
+            _state.update { it.copy(videoMoves = it.videoMoves + 1) }
             trimConsumedWindow()
             prefetchNext()
         }
