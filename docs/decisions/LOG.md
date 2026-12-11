@@ -355,3 +355,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-11 | Player settings behind a ⋮ menu in portrait; landscape fullscreen shows every button | bottom row was crowded; user picked mocks B + C
 2026-12-11 | Finished downloads always copied to the picked folder, partial files deleted with their row | 14 of 17 downloads were never copied; Remove from list orphaned a .part
 2026-12-11 | Stream downloads retry stalls from the part file; offline waits instead of failing | CDN stalls failed rows on healthy Wi-Fi
+2026-12-11 | Player settings open floating cards beside their button; long language lists behind All languages | sheets covered the video while choosing; user picked mock B

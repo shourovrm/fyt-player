@@ -137,6 +137,8 @@ fun PlayerScreen(
     var showCaptionSheet by remember { mutableStateOf(false) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
+    var showCaptionList by remember { mutableStateOf(false) }
+    var showAudioList by remember { mutableStateOf(false) }
     var showChaptersSheet by remember { mutableStateOf(false) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var seekThumbs by remember { mutableStateOf<SeekThumbnails?>(null) }
@@ -492,8 +494,10 @@ fun PlayerScreen(
                     modifier = Modifier.align(Alignment.BottomStart).padding(bottom = Spacing.s56),
                 )
 
-                if (showQualitySheet && fullscreen) {
+                val cardPlacement = if (fullscreen) CardPlacement.ABOVE_CONTROLS else CardPlacement.BELOW_VIDEO
+                if (showQualitySheet) {
                     QualityCard(
+                        placement = cardPlacement,
                         heights = state.availableHeights,
                         playingHeight = state.selectedHeight,
                         isAuto = state.qualityIsAuto,
@@ -503,26 +507,9 @@ fun PlayerScreen(
                         onDismiss = { showQualitySheet = false },
                     )
                 }
-                if (showQualitySheet && !fullscreen) {
-                    QualitySheet(
-                        heights = state.availableHeights,
-                        playingHeight = state.selectedHeight,
-                        isAuto = state.qualityIsAuto,
-                        source = state.source,
-                        onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
-                        onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
-                        onDismiss = { showQualitySheet = false },
-                    )
-                }
-                if (showSpeedSheet && fullscreen) {
+                if (showSpeedSheet) {
                     SpeedCard(
-                        current = state.speed,
-                        onChange = PlaybackSession::setSpeed,
-                        onDismiss = { showSpeedSheet = false },
-                    )
-                }
-                if (showSpeedSheet && !fullscreen) {
-                    SpeedSheet(
+                        placement = cardPlacement,
                         current = state.speed,
                         onChange = PlaybackSession::setSpeed,
                         onDismiss = { showSpeedSheet = false },
@@ -532,21 +519,45 @@ fun PlayerScreen(
                     SleepTimerSheet(onDismiss = { showSleepTimerSheet = false })
                 }
                 if (showCaptionSheet) {
-                    CaptionSheet(
+                    CaptionCard(
+                        placement = cardPlacement,
                         tracks = state.availableCaptions,
                         selectedLanguage = state.selectedCaptionLanguage,
-                        onSelect = { PlaybackSession.selectCaption(it); showCaptionSheet = false },
+                        onSelect = PlaybackSession::selectCaption,
                         captionSize = captionSize,
                         onCaptionSizeSelect = onCaptionSizeSelect,
+                        onShowAll = { showCaptionSheet = false; showCaptionList = true },
                         onDismiss = { showCaptionSheet = false },
                     )
                 }
+                if (showCaptionList) {
+                    CaptionLanguagePanel(
+                        placement = cardPlacement,
+                        tracks = state.availableCaptions,
+                        selectedLanguage = state.selectedCaptionLanguage,
+                        onSelect = { PlaybackSession.selectCaption(it); showCaptionList = false },
+                        captionSize = captionSize,
+                        onCaptionSizeSelect = onCaptionSizeSelect,
+                        onDismiss = { showCaptionList = false },
+                    )
+                }
                 if (showAudioSheet) {
-                    AudioTrackSheet(
+                    AudioTrackCard(
+                        placement = cardPlacement,
                         tracks = state.availableAudioTracks,
                         selectedTrackId = state.selectedAudioTrackId,
                         onSelect = { PlaybackSession.selectAudioTrack(it); showAudioSheet = false },
+                        onShowAll = { showAudioSheet = false; showAudioList = true },
                         onDismiss = { showAudioSheet = false },
+                    )
+                }
+                if (showAudioList) {
+                    AudioLanguagePanel(
+                        placement = cardPlacement,
+                        tracks = state.availableAudioTracks,
+                        selectedTrackId = state.selectedAudioTrackId,
+                        onSelect = { PlaybackSession.selectAudioTrack(it); showAudioList = false },
+                        onDismiss = { showAudioList = false },
                     )
                 }
                 if (showChaptersSheet) {

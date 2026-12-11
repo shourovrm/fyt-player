@@ -42,6 +42,12 @@
     <string name="player_resume_from">Resume from %1$s</string>
     <string name="player_speed_fine_tune">Fine tune</string>
     <string name="player_speed_presets">Presets</string>
+    <string name="player_languages_all">All languages</string>
+    <string name="player_languages_label">Language</string>
+    <string name="player_languages_all_count">%1$d ›</string>
+    <string name="player_languages_search">Search languages</string>
+    <string name="player_languages_original">Original</string>
+    <string name="player_languages_auto">Auto-generated</string>
     <string name="player_speed_minus">&#8722;</string>
     <string name="player_speed_plus">+</string>
     <string name="player_speed_slower">Slower</string>

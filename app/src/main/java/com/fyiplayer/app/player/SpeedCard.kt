@@ -1,9 +1,7 @@
 package com.fyiplayer.app.player
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,16 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,66 +33,25 @@ import androidx.compose.ui.unit.dp
 import com.fyiplayer.app.R
 import com.fyiplayer.app.ui.theme.ControlShape
 import com.fyiplayer.app.ui.theme.NumeralStyle
-import com.fyiplayer.app.ui.theme.Radius
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 
-private val PRESETS = listOf(0.5f, 1f, 1.25f, 1.5f, 2f, 3f)
+// Two full rows of five, 1x closing the first row so normal speed is easy to find.
+private val PRESETS = listOf(0.25f, 0.5f, 0.75f, 0.9f, 1f, 1.25f, 1.5f, 1.75f, 2f, 3f)
+private const val PRESETS_PER_ROW = 5
 
 /**
- * Playback-speed control as a bottom sheet: live value, nudge buttons around a slider that snaps
- * to 0.25 marks, presets. Every change applies at once through [onChange]; the sheet stays open
- * so the user hears it.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SpeedSheet(current: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
-    // Fully open: half-open in landscape (Shorts) cut the presets off below the screen edge.
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(modifier = Modifier.padding(bottom = Spacing.s24)) {
-            SheetTitleRow(stringResource(R.string.player_menu_speed), onClose = onDismiss)
-            Column(modifier = Modifier.padding(horizontal = Spacing.pageMargin)) {
-                SpeedValue(current)
-                SectionLabel(R.string.player_speed_fine_tune)
-                SpeedFineTune(current, onChange)
-                SectionLabel(R.string.player_speed_presets)
-                SpeedPresets(current, onChange)
-            }
-        }
-    }
-}
-
-/**
- * The same control for the fullscreen player: a small card above the seek bar, so the video
- * stays visible. A full-width sheet covered most of a landscape screen. Fills its parent to
- * catch the tap outside that closes it.
+ * Playback-speed control as a floating card ([PlayerCard]): live value, nudge buttons around a
+ * slider that snaps to 0.25 marks, presets. Every change applies at once through [onChange]; the
+ * card stays open so the user hears it.
  */
 @Composable
-fun SpeedCard(current: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
-    BackHandler(onBack = onDismiss)
-    val closeLabel = stringResource(R.string.action_close)
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = null, indication = null, onClickLabel = closeLabel, onClick = onDismiss),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(Radius.m),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            // Bottom gap = the control row plus the seek bar under the card.
-            modifier = Modifier
-                .padding(bottom = Sizes.touchTarget + Spacing.s40 + Spacing.s8)
-                .width(Sizes.speedCardWidth),
-        ) {
-            Column(modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s16, top = Spacing.s8, bottom = Spacing.s16)) {
-                SpeedValue(current)
-                SpeedFineTune(current, onChange)
-                SectionLabel(R.string.player_speed_presets)
-                SpeedPresets(current, onChange)
-            }
-        }
+fun SpeedCard(placement: CardPlacement, current: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
+    PlayerCard(placement, onDismiss) {
+        SpeedValue(current)
+        SpeedFineTune(current, onChange)
+        SectionLabel(R.string.player_speed_presets)
+        SpeedPresets(current, onChange)
     }
 }
 
@@ -161,18 +115,28 @@ private fun SpeedFineTune(current: Float, onChange: (Float) -> Unit) {
     }
 }
 
-/** Six equal tiles across the full width. Material chips packed from the left edge and needed a
+/** Equal tiles, [PRESETS_PER_ROW] to a row. Material chips packed from the left edge and needed a
  *  scroll at 360 dp; the selected tile is outlined, not filled, so it does not glare. */
 @Composable
 private fun SpeedPresets(current: Float, onChange: (Float) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        for (row in PRESETS.chunked(PRESETS_PER_ROW)) {
+            SpeedPresetRow(row, current, onChange)
+        }
+    }
+}
+
+@Composable
+private fun SpeedPresetRow(presets: List<Float>, current: Float, onChange: (Float) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-        PRESETS.forEach { preset ->
+        presets.forEach { preset ->
             val selected = current == preset
             val borderColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
             Surface(
                 onClick = { onChange(preset) },
                 shape = ControlShape,
                 color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.weight(1f).height(Sizes.touchTarget).semantics { this.selected = selected },
             ) {

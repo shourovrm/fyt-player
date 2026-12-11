@@ -79,6 +79,10 @@ object Sizes {
     val sheetMaxWidth: Dp = 320.dp
     /** Fullscreen speed card: six 48 dp preset tiles, their gaps and the card padding. */
     val speedCardWidth: Dp = 360.dp
+
+    /** Fullscreen player cards: wide enough for the four caption sizes on one row, so the card
+     *  stays short enough to fit above the control row in landscape. */
+    val playerCardWidth: Dp = 480.dp
     val dialogMinWidth: Dp = 280.dp
     val playerPortraitHeight: Dp = 220.dp
 

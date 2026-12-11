@@ -68,7 +68,9 @@ import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 import com.fyiplayer.app.ui.theme.fyiExtras
 import com.fyiplayer.app.data.repo.PlaylistRepository
-import com.fyiplayer.app.player.CaptionSheet
+import com.fyiplayer.app.player.CaptionCard
+import com.fyiplayer.app.player.CaptionLanguagePanel
+import com.fyiplayer.app.player.CardPlacement
 import com.fyiplayer.app.player.CaptionSize
 import com.fyiplayer.app.player.CaptionsGlyph
 import com.fyiplayer.app.player.SleepTimerGlyph
@@ -79,10 +81,10 @@ import com.fyiplayer.app.player.PlaybackSession
 import com.fyiplayer.app.settings.WallSignInButton
 import com.fyiplayer.app.player.PlayerState
 import com.fyiplayer.app.player.QualityBadge
-import com.fyiplayer.app.player.QualitySheet
+import com.fyiplayer.app.player.QualityCard
 import com.fyiplayer.app.player.qualityLabel
 import com.fyiplayer.app.player.SeekThumbnailPreview
-import com.fyiplayer.app.player.SpeedSheet
+import com.fyiplayer.app.player.SpeedCard
 import com.fyiplayer.app.player.fetchSeekThumbnails
 import com.fyiplayer.app.player.imageFor
 import com.fyiplayer.app.player.formatSpeed
@@ -119,6 +121,8 @@ internal fun ShortsPage(
     var showSpeedSheet by remember { mutableStateOf(false) }
     var showCaptionSheet by remember { mutableStateOf(false) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
+    var showCaptionList by remember { mutableStateOf(false) }
+    val onCaptionSizeSelect: (CaptionSize) -> Unit = { size -> app.appScope.launch { app.prefs.setCaptionSizeShorts(size) } }
     val shareChooserTitle = stringResource(R.string.action_share)
     val extras = MaterialTheme.fyiExtras
 
@@ -332,6 +336,40 @@ internal fun ShortsPage(
                     .offset(x = previewX),
             )
         }
+
+        // Same cards, same PlaybackSession calls as PlayerScreen: one seam for both surfaces.
+        if (showQualitySheet) {
+            QualityCard(
+                placement = CardPlacement.BESIDE_RAIL,
+                heights = playerState.availableHeights,
+                playingHeight = playerState.selectedHeight,
+                isAuto = playerState.qualityIsAuto,
+                source = playerState.source,
+                onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
+                onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
+                onDismiss = { showQualitySheet = false },
+            )
+        }
+        if (showSpeedSheet) {
+            SpeedCard(
+                placement = CardPlacement.BESIDE_RAIL,
+                current = playerState.speed,
+                onChange = PlaybackSession::setSpeed,
+                onDismiss = { showSpeedSheet = false },
+            )
+        }
+        if (showCaptionSheet) {
+            CaptionCard(
+                placement = CardPlacement.BESIDE_RAIL,
+                tracks = playerState.availableCaptions,
+                selectedLanguage = playerState.selectedCaptionLanguage,
+                onSelect = PlaybackSession::selectCaption,
+                captionSize = captionSize,
+                onCaptionSizeSelect = onCaptionSizeSelect,
+                onShowAll = { showCaptionSheet = false; showCaptionList = true },
+                onDismiss = { showCaptionSheet = false },
+            )
+        }
     }
 
     if (showSaveSheet) {
@@ -342,37 +380,18 @@ internal fun ShortsPage(
         // so there's nothing to resume here.
         ShortsDetailsSheet(ref = ref, onDismiss = { showDetailsSheet = false })
     }
-    // Same sheets, same PlaybackSession calls PlayerScreen's overflow menu uses -- one shared
-    // seam for both surfaces instead of a second quality/speed path just for shorts.
-    if (showQualitySheet) {
-        QualitySheet(
-            heights = playerState.availableHeights,
-            playingHeight = playerState.selectedHeight,
-            isAuto = playerState.qualityIsAuto,
-            source = playerState.source,
-            onSelect = { PlaybackSession.selectQuality(it); showQualitySheet = false },
-            onSource = { PlaybackSession.switchSource(it); showQualitySheet = false },
-            onDismiss = { showQualitySheet = false },
-        )
-    }
-    if (showSpeedSheet) {
-        SpeedSheet(
-            current = playerState.speed,
-            onChange = PlaybackSession::setSpeed,
-            onDismiss = { showSpeedSheet = false },
-        )
-    }
     if (showSleepTimerSheet) {
         SleepTimerSheet(onDismiss = { showSleepTimerSheet = false })
     }
-    if (showCaptionSheet) {
-        CaptionSheet(
+    if (showCaptionList) {
+        CaptionLanguagePanel(
+            placement = CardPlacement.BESIDE_RAIL,
             tracks = playerState.availableCaptions,
             selectedLanguage = playerState.selectedCaptionLanguage,
-            onSelect = { PlaybackSession.selectCaption(it); showCaptionSheet = false },
+            onSelect = { PlaybackSession.selectCaption(it); showCaptionList = false },
             captionSize = captionSize,
-            onCaptionSizeSelect = { size -> app.appScope.launch { app.prefs.setCaptionSizeShorts(size) } },
-            onDismiss = { showCaptionSheet = false },
+            onCaptionSizeSelect = onCaptionSizeSelect,
+            onDismiss = { showCaptionList = false },
         )
     }
 }

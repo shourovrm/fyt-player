@@ -40,6 +40,8 @@ fun ChoiceTile(
         enabled = enabled,
         shape = ControlShape,
         color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Full-strength text on every available tile: a grey label read as "switched off".
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, borderColor),
         // Surface does not dim its content when disabled, so the alpha says "not available now".
         // A selected tile stays bright: it is the choice already made.
