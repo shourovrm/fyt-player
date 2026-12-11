@@ -65,6 +65,7 @@ viewer row in EngineSettings.
   probe 400s. Verify these first on reconnect.
 
 ## Gotchas
+- CI `:app:packageRelease` failed twice on f4cd3be (v0.4.4) with only "A failure occurred while executing ...IncrementalSplitterRunnable", 3 s into the task; same image, JDK and task order as the passing run before it; not reproducible locally (clean worktree, no keystore, --rerun-tasks, 4 workers). Passed on the next commit and its rerun. Intermittent, cause unknown: CI now runs with --stacktrace and uploads build/reports/problems/ for the next one.
 
 - System JDK 21 (`/usr/lib/jvm/java-21-openjdk`) is corrupt on this machine as of 2026-10-06
   (libjli.so and several jmods zeroed; `java` won't start). Build with
