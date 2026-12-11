@@ -3,6 +3,7 @@ package com.fyiplayer.app.player
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.fyiplayer.app.R
 import com.fyiplayer.app.core.Chapter
 import com.fyiplayer.app.core.SeekThumbnails
+import com.fyiplayer.app.ui.theme.ControlShape
 import com.fyiplayer.app.ui.theme.NumeralStyle
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
@@ -302,7 +304,14 @@ internal fun ControlBar(
                 description = stringResource(if (looping) R.string.player_loop_stop else R.string.player_loop),
                 onClick = onToggleLoop,
             ) {
-                RepeatGlyph(tint = if (looping) playedColor else extras.onVideo, size = Sizes.controlGlyph)
+                // Outlined while on, the same mark the Speed button uses for a non-default value:
+                // a colour change alone vanished, since every glyph on the bar is already white.
+                val loopMark = if (looping) {
+                    Modifier.border(Sizes.badgeBorder, extras.onVideo, ControlShape).padding(4.dp)
+                } else {
+                    Modifier
+                }
+                Box(loopMark) { RepeatGlyph(tint = extras.onVideo, size = Sizes.controlGlyph) }
             }
             ControlIcon(
                 description = stringResource(
