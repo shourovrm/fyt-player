@@ -360,3 +360,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-11 | CI runs Gradle with --stacktrace and keeps the problems report | an intermittent packageRelease failure left no cause in the log
 2026-12-17 | visionos responses in the PO-token experiment (fexp 52227522) retry on mweb SABR | their URLs 403 past the first minute, which caused 0:59 reconnects and dead resumes
 2026-12-17 | Fullscreen screen lock: only brightness and volume drags react | user asked for a YouTube-like lock, button bottom-left
+2026-12-17 | github/fdroid product flavors, versionCode x10 + ABI, relicense GPL-3.0-or-later | F-Droid inclusion: no self-updater there, unique code per APK, APK already GPL

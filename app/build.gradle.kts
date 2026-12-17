@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -29,6 +30,14 @@ android {
 
     // One APK per ABI: the python/ffmpeg payload is ~50 MB per ABI, so a universal APK would be huge.
     // 32-bit x86 is left out; almost no device needs it.
+    // github: the APKs on GitHub releases, with the in-app updater.
+    // fdroid: F-Droid builds this one; F-Droid ships updates itself, so no updater.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") { buildConfigField("boolean", "SELF_UPDATE", "true") }
+        create("fdroid") { buildConfigField("boolean", "SELF_UPDATE", "false") }
+    }
+
     splits {
         abi {
             isEnable = true
@@ -74,6 +83,19 @@ android {
         jniLibs {
             useLegacyPackaging = true
             pickFirsts += "lib/arm64-v8a/libc++_shared.so"
+        }
+    }
+}
+
+// Each ABI APK needs its own versionCode: F-Droid lists every APK of a release separately and
+// rejects duplicates. Higher ABI code wins, so a 64-bit phone picks arm64 over armeabi-v7a.
+val abiVersionCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+androidComponents {
+    onVariants { variant ->
+        for (output in variant.outputs) {
+            val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+            val abiCode = abiVersionCodes[abi] ?: continue
+            output.versionCode.set(android.defaultConfig.versionCode!! * 10 + abiCode)
         }
     }
 }

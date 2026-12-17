@@ -1,6 +1,7 @@
 package com.fyiplayer.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import com.fyiplayer.app.BuildConfig
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,14 +42,16 @@ internal fun AboutActionStrip(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.pageMargin, vertical = Spacing.s16),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ActionCircle(
-            icon = Icons.Filled.Refresh,
-            caption = stringResource(R.string.about_action_update),
-            contentDescription = stringResource(R.string.settings_check_updates),
-            enabled = !appCheckRunning,
-            busy = false,
-            onClick = onCheckApp,
-        )
+        if (BuildConfig.SELF_UPDATE) {
+            ActionCircle(
+                icon = Icons.Filled.Refresh,
+                caption = stringResource(R.string.about_action_update),
+                contentDescription = stringResource(R.string.settings_check_updates),
+                enabled = !appCheckRunning,
+                busy = false,
+                onClick = onCheckApp,
+            )
+        }
         ActionCircle(
             icon = Icons.Filled.Build,
             caption = stringResource(R.string.settings_site_support),

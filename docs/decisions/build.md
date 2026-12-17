@@ -2,8 +2,15 @@
 
 ## Current state
 
+2026-12-17: two product flavors. `github` = GitHub release APKs with the in-app updater; `fdroid` = what F-Droid builds:
+`BuildConfig.SELF_UPDATE` false (no auto check, no Update button) and REQUEST_INSTALL_PACKAGES removed by
+`app/src/fdroid/AndroidManifest.xml`. Each ABI APK gets versionCode = defaultConfig.versionCode * 10 + ABI code
+(armeabi-v7a 1, arm64-v8a 2, x86_64 3) because F-Droid needs a unique code per APK. Store text + screenshots in
+`fastlane/metadata/android/en-US/`. License is GPL-3.0-or-later (was MIT; the APK already bundled GPL-3.0 code).
+Task names now carry the flavor: `testGithubReleaseUnitTest`, `lintGithubRelease`, `lintFdroidRelease`.
+
 2026-11-20: debug variant exists for tracing on the connected phone only. It is signed with the release key, so
-`adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk` goes over the released app and keeps its data.
+`adb install -r app/build/outputs/apk/github/debug/app-github-arm64-v8a-debug.apk` goes over the released app and keeps its data.
 Read the trace with `adb shell run-as com.fyiplayer.app cat files/playback_trace.txt`. Releases stay the release variant.
 
 2026-08-23 (v0.2.8): app renamed to "FYT Player" -- launcher label, backup copy/filename, docs,

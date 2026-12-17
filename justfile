@@ -2,4 +2,4 @@
 export JAVA_HOME := env("JAVA_HOME", home_directory() / ".gradle/jdks/temurin-21")
 
 check:
-    ./gradlew testReleaseUnitTest lintRelease assembleRelease -q
+    ./gradlew testGithubReleaseUnitTest lintGithubRelease lintFdroidRelease assembleRelease -q

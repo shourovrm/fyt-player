@@ -107,7 +107,7 @@ class FyiApp : Application() {
         prefs.showDislikeCounts.onEach { NewPipeInit.updateFetchDislike(it) }.launchIn(appScope)
 
         // Once per process; silent offline. The top banner appears if a newer release exists.
-        appScope.launch { UpdateCheck.autoCheck() }
+        if (BuildConfig.SELF_UPDATE) appScope.launch { UpdateCheck.autoCheck() }
 
         // Latches into NewPipeInit before the first extractor call and re-applies on every
         // settings change, so language/country needs no app restart.

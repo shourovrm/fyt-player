@@ -131,11 +131,13 @@ keyPassword=...
 Then build and install:
 
 ```sh
-./gradlew assembleRelease
-adb install -r app/build/outputs/apk/release/app-arm64-v8a-release.apk
+./gradlew assembleGithubRelease
+adb install -r app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk
 ```
 
-Run the unit tests with `./gradlew testReleaseUnitTest`. They use saved fixtures and never touch the network.
+There are two builds. `github` is the one on GitHub releases and includes the in-app updater. `fdroid` is the one F-Droid builds; it has no updater and does not ask for permission to install apps.
+
+Run the unit tests with `./gradlew testGithubReleaseUnitTest`. They use saved fixtures and never touch the network.
 
 ## Structure
 

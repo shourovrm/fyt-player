@@ -42,7 +42,7 @@ jobs:
           printf 'storeFile=fyi-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RELEASE_STORE_PASSWORD" "$RELEASE_KEY_ALIAS" "$RELEASE_KEY_PASSWORD" > keystore.properties
 
-      - run: ./gradlew testReleaseUnitTest assembleRelease
+      - run: ./gradlew testGithubReleaseUnitTest assembleGithubRelease
 
       # Copying the signed file names fails loudly if the build came out unsigned.
       - name: Publish release
@@ -52,7 +52,7 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           mkdir out
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp "app/build/outputs/apk/release/app-$abi-release.apk" "out/fyt-player-$version-$abi-release.apk"
+            cp "app/build/outputs/apk/github/release/app-github-$abi-release.apk" "out/fyt-player-$version-$abi-release.apk"
           done
           gh release create "$GITHUB_REF_NAME" out/*.apk --title "$GITHUB_REF_NAME" \
             --notes-file .github/release-notes.md --generate-notes
