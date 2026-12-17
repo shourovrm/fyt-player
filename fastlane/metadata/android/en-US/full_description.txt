@@ -1,0 +1,30 @@
+<p>FYT Player is an Android app for watching videos from YouTube, Facebook, X and TikTok in one place, without ads and without an account. Keep a video playing with the screen off, queue several, and download them to watch offline.</p>
+
+<p><b>Browse and search</b></p>
+<ul>
+<li>A Home feed of new videos from your YouTube subscriptions, as cards, a compact list or a grid.</li>
+<li>Channel pages with Videos, Shorts, Playlists and Live tabs.</li>
+<li>Playlists, comments and similar videos.</li>
+<li>A Shorts pager for the channels you follow.</li>
+</ul>
+
+<p><b>Playback</b></p>
+<ul>
+<li>Background playback with lock-screen, headset and Bluetooth controls.</li>
+<li>Captions, speed, quality, loop, chapters and audio language.</li>
+<li>Double-tap to seek, swipe for brightness or volume, and a screen lock in fullscreen.</li>
+<li>A queue with play next, shuffle and autoplay.</li>
+<li>SponsorBlock segment skipping.</li>
+<li>Resume where you left off.</li>
+</ul>
+
+<p><b>Library and downloads</b></p>
+<ul>
+<li>History, likes, your own playlists and subscriptions, kept on the phone. Export them to one HTML file and import them on another device.</li>
+<li>Download video or audio at a chosen quality, with pause, resume and progress.</li>
+<li>Save subtitles as .srt files.</li>
+</ul>
+
+<p>Share a link from YouTube, Facebook, TikTok or X to FYT Player to open it.</p>
+
+<p>Video pages and streams come from PipePipeExtractor. Other sites and downloads use yt-dlp, which can be updated from Settings without a new app version.</p>
