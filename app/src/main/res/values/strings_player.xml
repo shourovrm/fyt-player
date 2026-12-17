@@ -18,6 +18,8 @@
     <string name="player_minimize">Minimize</string>
     <string name="player_fullscreen_enter">Full screen</string>
     <string name="player_fullscreen_exit">Exit full screen</string>
+    <string name="player_lock_screen">Lock screen: only brightness and volume react</string>
+    <string name="player_unlock_screen">Unlock screen</string>
 
     <!-- control-row icon descriptions: the icons draw no words, so these are what a screen reader says -->
     <string name="player_menu_quality">Quality</string>

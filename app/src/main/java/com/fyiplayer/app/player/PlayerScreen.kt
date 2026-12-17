@@ -3,6 +3,7 @@
 package com.fyiplayer.app.player
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
@@ -206,12 +207,17 @@ fun PlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var controlsToken by remember { mutableStateOf(0) }
     fun interact() { controlsVisible = true; controlsToken++ }
+    // Fullscreen lock: only the brightness and volume drags still work; a tap shows just the
+    // lock button, and Back shows it too instead of leaving fullscreen.
+    var screenLocked by remember { mutableStateOf(false) }
+    BackHandler(enabled = screenLocked) { interact() }
 
     // Entering fullscreen drops the chrome immediately -- controlsVisible defaults true, and
     // without this the bars-follow-chrome effect below would re-show system bars right after
     // the entry hide (forever, when paused: the 3s auto-hide only runs while playing).
     LaunchedEffect(fullscreen) {
         if (fullscreen) controlsVisible = false
+        screenLocked = false
     }
     // DELIBERATELY no bars-follow-chrome: the hide/show churn wedges this OEM's inset delivery
     // (the "page shifted right" bug) and even the latched-restore trick didn't hold on device.
@@ -327,6 +333,7 @@ fun PlayerScreen(
                             // composition, so a plain read gets the freshest position without
                             // subscribing this whole screen to the 500ms tick (CLAUDE.md perf task).
                             onSeekDrag = { deltaPx ->
+                                if (screenLocked) return@playerGestures
                                 val deltaMs = (deltaPx * 200).toLong()
                                 val progressNow = PlaybackSession.progress.value
                                 val base = seekPreviewMs ?: progressNow.positionMs
@@ -337,6 +344,7 @@ fun PlayerScreen(
                                 seekPreviewMs = null
                             },
                             onDoubleTapSeek = { total, isBurstStart ->
+                                if (screenLocked) return@playerGestures
                                 val progressNow = PlaybackSession.progress.value
                                 if (isBurstStart) seekBurstBaseMs = progressNow.positionMs
                                 fastSeekTotal = total
@@ -368,7 +376,15 @@ fun PlayerScreen(
                     FastSeekOverlay(total, modifier = Modifier.align(side).padding(Spacing.s24))
                 }
 
-                if (controlsVisible && !scrubbing) {
+                if (fullscreen && controlsVisible && !scrubbing) {
+                    // Above the seek bar and the chapter title, so it stays put when the lock hides them.
+                    ScreenLockButton(
+                        locked = screenLocked,
+                        onToggle = { screenLocked = !screenLocked; interact() },
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = Spacing.s16, bottom = Spacing.s64 + Spacing.s48),
+                    )
+                }
+                if (controlsVisible && !scrubbing && !screenLocked) {
                     // Prev / play / next, centred as one row. Prev only when there IS a previous
                     // item, next only when there is a next one -- independently, PipePipe's rule
                     // (index != 0 / index+1 != size), not "queue has more than one".
@@ -470,7 +486,7 @@ fun PlayerScreen(
                 ControlBar(
                     seekThumbs = seekThumbs,
                     fullscreen = fullscreen,
-                    expanded = controlsVisible,
+                    expanded = controlsVisible && !screenLocked,
                     chapters = chapters,
                     onScrubbingChange = { scrubbing = it; if (it) interact() },
                     modifier = Modifier.align(Alignment.BottomStart),
@@ -482,7 +498,7 @@ fun PlayerScreen(
                 }
 
                 val sponsorOffer by PlaybackSession.sponsorOffer.collectAsState()
-                sponsorOffer?.let { offer ->
+                if (!screenLocked) sponsorOffer?.let { offer ->
                     // Above the bottom chrome (control row + seekbar), clear of the fullscreen side inset.
                     SponsorSkipButton(
                         offer,
@@ -493,7 +509,7 @@ fun PlayerScreen(
                 // Between the play button and the control row, at the same height whether the controls are up or
                 // not: they hide 3 s into a video, and a button that dropped then moved from under
                 // the finger.
-                ResumeButton(
+                if (!screenLocked) ResumeButton(
                     fullscreen = fullscreen,
                     modifier = Modifier.align(Alignment.BottomStart).padding(bottom = Spacing.s56),
                 )
