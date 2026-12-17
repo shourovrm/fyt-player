@@ -12,6 +12,7 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- 2026-12-17 (debug on A059, device-verified): visionos URLs in YouTube's PO-token experiment (fexp 52227522) go mweb SABR, fixing 0:59 reconnects and dead resumes (extraction.md); fullscreen screen lock (playback.md).
 - 2026-12-11 v0.4.4 (debug on A059, device-verified unless noted): new player bar (⋮ menu, full fullscreen row, Quality card), downloads rework (folder copy of every finished file, sections, picker card with audio + subtitles, stall retries, network wait NOT device-tested). See playback.md, downloads.md.
 - 2026-12-10 v0.4.3: kids videos play past 1 min again (decoder TV variant, WebView-UA PO tokens, extractor v5.6.2).
   Emulator-verified only; check on A059. Embedded player now SABR-only, so its fetch is wasted work. See extraction.md.

@@ -93,21 +93,27 @@ class NewPipeResolver(private val client: OkHttpClient) : UrlScopedResolver {
                 DiagLog.log(TAG, "signed-in retry skipped: allowed=$retryAllowed")
             }
             if (wallReason?.otherClientMayHelp() == true) {
-                fetchAfterWall(ref.pageUrl)?.let { return@withContext toResolved(ref, withSabrIfLowQuality(ref, it)) }
+                fetchAfterWall(ref.pageUrl)?.let { return@withContext toResolved(ref, withSabrIfVisionosFallsShort(ref, it)) }
             }
             throw mapped // the wall is the honest reason, not a retry's failure
         }
-        toResolved(ref, withSabrIfLowQuality(ref, info))
+        toResolved(ref, withSabrIfVisionosFallsShort(ref, info))
     }
 
-    /** Made-for-kids videos answer visionos with one muxed 360p stream while mweb serves SABR from
-     *  144p to 1080p. Retries once on mweb and returns that info only if it really carries SABR
-     *  video; every other outcome returns [visionosInfo], since 360p beats an error. force=true may
-     *  evict the cache entry, so a failed mweb fetch can leave the cache empty for this page: the
-     *  next detail()/seekThumbnails() simply refetches. */
-    private suspend fun withSabrIfLowQuality(ref: VideoRef, visionosInfo: StreamInfo): StreamInfo {
-        if (!LowQualityOffer.isLowQualityOnly(visionosInfo)) return visionosInfo
-        DiagLog.log(TAG, "360p-only on visionos, retrying mweb")
+    /** Two visionos answers fall short where mweb's SABR, which carries a PO token, does not:
+     *  made-for-kids videos get one muxed 360p stream ([LowQualityOffer]), and URLs in YouTube's
+     *  PO-token experiment stop about a minute in ([PoTokenGate]). Retries once on mweb and returns
+     *  that info only if it really carries SABR video; every other outcome returns [visionosInfo],
+     *  since a partial play beats an error. force=true may evict the cache entry, so a failed mweb
+     *  fetch can leave the cache empty for this page: the next detail()/seekThumbnails() simply
+     *  refetches. */
+    private suspend fun withSabrIfVisionosFallsShort(ref: VideoRef, visionosInfo: StreamInfo): StreamInfo {
+        val shortfall = when {
+            LowQualityOffer.isLowQualityOnly(visionosInfo) -> "360p-only"
+            PoTokenGate.isGated(visionosInfo) -> "PO-token-gated urls"
+            else -> return visionosInfo
+        }
+        DiagLog.log(TAG, "$shortfall on visionos, retrying mweb")
         val startedAt = System.currentTimeMillis()
         return try {
             val mwebInfo = NewPipeInit.withPlayerClient("mweb") { StreamInfoCache.get(ref.pageUrl, force = true) }

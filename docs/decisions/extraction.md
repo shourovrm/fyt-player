@@ -2,6 +2,13 @@
 
 ## Current state
 
+2026-12-17 (debug build device-verified A059, Wi-Fi): "reconnects at 0:59" and "long-paused video never plays again" are
+one cause. Some visionos player responses carry fexp id `52227522` on every media URL; googlevideo then 403s every
+range past about the first minute (no PO token on visionos), so a resume at 10:56 403s at once. fexp `52227521` or
+none plays to the end (host test: id predicted the outcome 10/10, about 1 in 4 responses gated). `PoTokenGate`
+spots it and `withSabrIfVisionosFallsShort` takes the existing mweb SABR retry (PO token). Device: gated video went
+SABR, played past 1:24 and a seek to 55:26.
+
 2026-12-10 (v0.4.3, emulator-verified API 34 x86_64, Wi-Fi, signed out): kids videos stopped about 1 min in. Three
 YouTube changes found. (1) The bundled EJS solver throws `a.addOnDisposeCallback is not a function` on the main
 `base.js` (yt-dlp #18123); `WebViewJsDecoder` now fetches the TV variant `tv-player-ias.vflset/tv-player-ias.js`
@@ -224,6 +231,7 @@ Paging via PageToken (JSON-serialized NewPipe Page).
   old queue item throw "stream info is gone" (re-resolve fixes it).
 
 ## Gotchas
+- visionos URLs with fexp `52227522` (PO-token experiment) 403 after ~1 min; a fresh resolve can land in the same arm. Check fexp before blaming network or expiry.
 
 - SABR PO tokens bind to the WebView engine: any hard-coded browser UA in the attestation path gets them refused
   about a minute into playback, with no error before that.
