@@ -159,8 +159,8 @@ Extraction code stays out of the UI, and media URLs only come from the resolver 
 
 ## License
 
-The source in this repository is [MIT](LICENSE), except `third_party/PipePipeExtractor`, which keeps its own GPL-3.0 license.
+Copyright (C) 2026 Riad Mashrub Shourov.
 
-The release APK contains our PipePipeExtractor fork (GPL-3.0) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), so the built app as a whole is distributed under the terms of the GPL-3.0.
+FYT Player is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. `third_party/PipePipeExtractor` keeps its own GPL-3.0 license. The APK also contains [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense).
 
 The screenshots show public YouTube pages. The videos, thumbnails and channel names in them belong to their owners.
