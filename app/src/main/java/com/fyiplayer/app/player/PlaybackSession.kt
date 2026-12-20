@@ -1764,8 +1764,11 @@ object PlaybackSession {
                     startAt(index, resumeAtMs = player.currentPosition)
                 }
                 PlayerErrorAction.RERESOLVE_AFTER_TRANSPORT_FAILURE -> {
-                    // The resolver is not invalidated: after a transport blip the cached formats
-                    // are still good and re-using them is the fast path.
+                    // After a blip mid-play the cached formats are still good and re-using them is
+                    // the fast path. Before the first frame they never worked: the media host may
+                    // be unreachable from this network (trace 2026-12-20 on mobile data: 36 s socket
+                    // timeout, the cached retry stalled again, a fresh resolve played in 2.5 s).
+                    if (!_state.value.firstFrameRendered) queue.getOrNull(index)?.let { resolver.invalidate(it.pageUrl) }
                     val waitMs = PLAYBACK_TRANSPORT_RETRY_DELAYS_MS[transportRetries]
                     transportRetries++
                     startAt(index, resumeAtMs = player.currentPosition, waitBeforeMs = waitMs)
