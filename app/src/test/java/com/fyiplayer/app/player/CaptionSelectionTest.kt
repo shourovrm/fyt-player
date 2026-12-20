@@ -1,21 +1,27 @@
 package com.fyiplayer.app.player
 
+import com.fyiplayer.app.core.CaptionTrack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CaptionSelectionTest {
 
-    @Test fun `same item keeps the pick`() {
-        assertEquals("en", carryOverCaptionSelection("en", isSameItem = true))
+    private fun track(language: String) = CaptionTrack(url = "", mimeType = "text/vtt", languageCode = language, label = language)
+
+    @Test fun `Off stays Off`() {
+        assertNull(captionLanguageFor(null, listOf(track("en"))))
     }
 
-    @Test fun `a different item resets to Off`() {
-        assertNull(carryOverCaptionSelection("en", isSameItem = false))
+    @Test fun `the chosen language is kept when the item has it`() {
+        assertEquals("en", captionLanguageFor("en", listOf(track("fr"), track("en"))))
     }
 
-    @Test fun `Off stays Off either way`() {
-        assertNull(carryOverCaptionSelection(null, isSameItem = true))
-        assertNull(carryOverCaptionSelection(null, isSameItem = false))
+    @Test fun `a missing language falls back to the first track`() {
+        assertEquals("fr", captionLanguageFor("en", listOf(track("fr"), track("de"))))
+    }
+
+    @Test fun `an item without captions plays without them`() {
+        assertNull(captionLanguageFor("en", emptyList()))
     }
 }

@@ -241,6 +241,10 @@ object PlaybackSession {
     // Same item's caption tracks, re-attached to every rebuilt MediaSource (selectQuality included)
     // -- see MediaItemFactory.create's doc for why the merge has to happen on every rebuild.
     private var currentCaptions: List<CaptionTrack> = emptyList()
+    // The caption language last picked for videos and for Shorts, kept apart: captions turned on
+    // in one stay off in the other. Null = Off. Memory only, so a fresh start begins at Off.
+    private var captionChoiceForVideos: String? = null
+    private var captionChoiceForShorts: String? = null
     private var loadJob: Job? = null
     private var rebuildJob: Job? = null // SABR quality/dub rebuild in flight (see rebuildCurrent)
     private var prefetchJob: Job? = null
@@ -942,9 +946,8 @@ object PlaybackSession {
             is FormatSelection.Single -> selection.format.height
             is FormatSelection.Paired -> selection.video.height
         }
-        // Same item, different rendition -- the caption pick survives (carryOverCaptionSelection),
-        // unlike every other reload path below, which starts a genuinely different item at Off.
-        val language = carryOverCaptionSelection(_state.value.selectedCaptionLanguage, isSameItem = true)
+        // Same item, different rendition -- the caption pick survives.
+        val language = _state.value.selectedCaptionLanguage
         applyCaptionSelection(language)
         _state.update {
             it.copy(
@@ -964,7 +967,15 @@ object PlaybackSession {
         ensureInit()
         applyCaptionSelection(track?.languageCode)
         _state.update { it.copy(selectedCaptionLanguage = track?.languageCode) }
+        if (queue.getOrNull(index)?.isShort == true) {
+            captionChoiceForShorts = track?.languageCode
+        } else {
+            captionChoiceForVideos = track?.languageCode
+        }
     }
+
+    private fun captionChoiceFor(ref: VideoRef): String? =
+        if (ref.isShort) captionChoiceForShorts else captionChoiceForVideos
 
     /** Mutates the player's own [androidx.media3.common.TrackSelectionParameters] -- language-code
      *  matching, not a track-index override, is what survives [selectQuality] rebuilding the
@@ -1188,8 +1199,8 @@ object PlaybackSession {
             currentIsDownload = item.downloaded
             if (item.downloaded) addOnlineCaptions(i, ref)
             fetchSponsorSegments(i, ref)
-            // A different item always starts captions at Off, never whatever the previous item had.
-            val language = carryOverCaptionSelection(_state.value.selectedCaptionLanguage, isSameItem = false)
+            // A different item starts with the caption choice last made for its kind.
+            val language = captionLanguageFor(captionChoiceFor(ref), orderCaptions(item.resolved.captions, item.resolved.formats))
             applyCaptionSelection(language)
             _state.update {
                 it.copy(
@@ -1458,8 +1469,8 @@ object PlaybackSession {
         if (item.downloaded) addOnlineCaptions(item.queueIndex, ref)
         clearSponsorSegments() // different item, same as startAt -- old item's segments must not carry over
         fetchSponsorSegments(item.queueIndex, ref)
-        // A different item, same as startAt -- captions reset to Off, never carried over.
-        val language = carryOverCaptionSelection(_state.value.selectedCaptionLanguage, isSameItem = false)
+        // A different item, same as startAt -- the caption choice last made for its kind.
+        val language = captionLanguageFor(captionChoiceFor(ref), orderCaptions(item.resolved.captions, item.resolved.formats))
         applyCaptionSelection(language)
         _state.update {
             it.copy(
@@ -1857,12 +1868,14 @@ internal fun shouldPersistOnStop(playWhenReady: Boolean, playbackState: Int): Bo
 internal fun sponsorSkipGuardAfter(lastSkippedSegmentStart: Long?, positionMs: Long): Long? =
     lastSkippedSegmentStart?.takeIf { positionMs >= it }
 
-/** What a caption pick becomes across a MediaSource rebuild: kept for [isSameItem] (same video,
- *  different rendition -- [PlaybackSession.selectQuality]), reset to Off for every other reload
- *  (a genuinely different item, which always starts captions at Off). Pure and player-free so this
- *  policy is unit-testable without ExoPlayer. */
-internal fun carryOverCaptionSelection(previous: String?, isSameItem: Boolean): String? =
-    previous.takeIf { isSameItem }
+/** The caption language a new item starts with. Off stays Off. Otherwise the chosen language when
+ *  the item has it, else the item's first track ([tracks] in [orderCaptions] order, so its
+ *  original language): the user turned captions on, not one language only. */
+internal fun captionLanguageFor(choice: String?, tracks: List<CaptionTrack>): String? {
+    if (choice == null) return null
+    if (tracks.any { it.languageCode == choice }) return choice
+    return tracks.firstOrNull()?.languageCode
+}
 
 /** [ref] with the channel found by its resolve. Shorts in search and Similar are listed without
  *  one. A channel the listing did carry is kept. */
