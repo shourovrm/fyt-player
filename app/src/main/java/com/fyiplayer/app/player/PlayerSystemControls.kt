@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.provider.Settings
+import android.view.OrientationEventListener
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -58,17 +60,17 @@ fun currentStreamVolumePercent(context: Context): Int {
  * says so explicitly, on purpose — inferring it from inset visibility is what CLAUDE.md's
  * pitfalls call out as always getting it wrong.
  *
- * Orientation starts at the sensor default (either rotation) on entry and returns to unspecified
- * on exit; [applyAspectOrientation] narrows it to match the stream once the decoder reports real
+ * Orientation starts at the sensor default (either rotation) on entry; exit goes through
+ * [restoreOrientationAfterFullscreen]; [applyAspectOrientation] narrows it to match the stream once the decoder reports real
  * dimensions. `AndroidManifest.xml`'s `configChanges` on the activity is what keeps that rotation
  * from recreating the Activity mid-fullscreen (which would reset the composable's fullscreen
  * state and undo this).
  */
 fun setFullscreen(activity: Activity, fullscreen: Boolean) {
-    activity.requestedOrientation = if (fullscreen) {
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    if (fullscreen) {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
     } else {
-        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        restoreOrientationAfterFullscreen(activity)
     }
     val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
     insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -85,6 +87,47 @@ fun setFullscreen(activity: Activity, fullscreen: Boolean) {
     }
 }
 
+
+// The requests only fullscreen makes ([setFullscreen], [applyAspectOrientation]).
+private val FULLSCREEN_ORIENTATIONS = setOf(
+    ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+)
+private const val UPRIGHT_TOLERANCE_DEGREES = 30
+private var uprightWatcher: OrientationEventListener? = null
+
+/**
+ * Leaving a landscape fullscreen locks portrait until the phone is held upright, as YouTube does.
+ * Releasing straight to unspecified kept the screen landscape when auto-rotate was on and the
+ * phone was still sideways: the 16:9 player then filled the landscape page, so fullscreen looked
+ * as if it had not ended. Every non-fullscreen player calls this too, so a request fullscreen did
+ * not make (nothing to leave, or the portrait lock already pending) is left alone.
+ */
+private fun restoreOrientationAfterFullscreen(activity: Activity) {
+    if (activity.requestedOrientation !in FULLSCREEN_ORIENTATIONS) return
+    if (activity.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        return
+    }
+    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    uprightWatcher?.disable()
+    val watcher = object : OrientationEventListener(activity.applicationContext) {
+        override fun onOrientationChanged(degrees: Int) {
+            val upright = degrees != ORIENTATION_UNKNOWN &&
+                (degrees <= UPRIGHT_TOLERANCE_DEGREES || degrees >= 360 - UPRIGHT_TOLERANCE_DEGREES)
+            if (!upright) return
+            disable()
+            uprightWatcher = null
+            // Fullscreen entered again meanwhile has replaced the lock; leave its request alone.
+            if (activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+    watcher.enable()
+    uprightWatcher = watcher
+}
 
 /**
  * Re-asserts bar visibility while fullscreen: this OEM re-shows hidden bars after the in-process

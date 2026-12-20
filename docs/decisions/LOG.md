@@ -363,3 +363,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-17 | github/fdroid product flavors, versionCode x10 + ABI, relicense GPL-3.0-or-later | F-Droid inclusion: no self-updater there, unique code per APK, APK already GPL
 2026-12-20 | transport failure before first frame re-resolves fresh | cached URLs that never played can point at a host unreachable from this network
 2026-12-20 | caption choice carries to the next item, per videos / Shorts | user asked; replaces "every new item starts Off"
+2026-12-20 | fullscreen exit locks portrait until upright | unspecified kept landscape when held sideways with auto-rotate on
