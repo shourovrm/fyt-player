@@ -582,9 +582,16 @@ object PlaybackSession {
         // -- see PlayerView.ComponentListener#onTracksChanged) empties the timeline, which is what
         // actually makes PlayerView close its shutter instead of holding the outgoing frame.
         persistPosition() // the outgoing item's position, while the player still holds it
-        player.stop()
-        player.clearMediaItems()
-        loadedRef = null
+        // Hidden (screen off, another app in front) there is no surface to clean, and emptying the
+        // player would leave the new video paused: media3 ends the foreground service on an empty
+        // timeline, and Android 15+ refuses audio focus to a hidden app without one. The old
+        // source stays until startAt replaces it, as on a skip within a queue.
+        val appVisible = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (appVisible) {
+            player.stop()
+            player.clearMediaItems()
+            loadedRef = null
+        }
         startPlaybackService()
         queue = refs
         order = null

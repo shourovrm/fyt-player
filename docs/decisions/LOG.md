@@ -364,3 +364,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-20 | transport failure before first frame re-resolves fresh | cached URLs that never played can point at a host unreachable from this network
 2026-12-20 | caption choice carries to the next item, per videos / Shorts | user asked; replaces "every new item starts Off"
 2026-12-20 | fullscreen exit locks portrait until upright | unspecified kept landscape when held sideways with auto-rotate on
+2026-12-26 | startQueue keeps the old source while the app is hidden | an empty timeline ends the foreground service, and without it Android 15+ refuses audio focus: autoplay stayed paused
