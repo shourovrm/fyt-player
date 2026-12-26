@@ -24,8 +24,8 @@ android {
         applicationId = "com.fyiplayer.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 67
-        versionName = "0.4.7"
+        versionCode = 68
+        versionName = "0.4.8"
     }
 
     // One APK per ABI: the python/ffmpeg payload is ~50 MB per ABI, so a universal APK would be huge.
