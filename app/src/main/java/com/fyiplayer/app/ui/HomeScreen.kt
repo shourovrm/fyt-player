@@ -117,6 +117,11 @@ fun HomeScreen(
     val searchShown = searchOpen || isSearching
     val searchText = vm.searchField.text.toString()
     val focusManager = LocalFocusManager.current
+    fun leaveSearch() {
+        vm.clearSearch()
+        searchOpen = false
+        focusManager.clearFocus()
+    }
     // Search is not a nav destination, so Back is walked here: out of the box to the results,
     // then to the search before this one, then out of search.
     fun leaveSearchStep() {
@@ -126,11 +131,17 @@ fun HomeScreen(
             return
         }
         if (vm.returnToEarlierSearch(browseSources)) return
-        vm.clearSearch()
-        searchOpen = false
-        focusManager.clearFocus()
+        leaveSearch()
     }
     BackHandler(enabled = searchShown) { leaveSearchStep() }
+    // The Home tab skips those steps: straight to the feed, however many searches deep.
+    LaunchedEffect(searchShown) {
+        if (!searchShown) return@LaunchedEffect
+        homeReselected.collect {
+            leaveSearch()
+            gridState.requestScrollToItem(0) // the list state still holds the results' scroll position
+        }
+    }
     LaunchedEffect(searchOpen) {
         if (searchOpen) focusRequester.requestFocus()
     }

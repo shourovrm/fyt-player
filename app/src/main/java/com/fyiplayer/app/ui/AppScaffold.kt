@@ -69,6 +69,7 @@ import com.fyiplayer.app.ui.theme.IconColours
 import com.fyiplayer.app.ui.theme.Sizes
 import com.fyiplayer.app.ui.theme.Spacing
 import com.fyiplayer.app.ui.theme.fyiExtras
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * The one shared shell: owns the [NavHostController] (so the bottom nav and the [NavHost][
@@ -370,12 +371,20 @@ private fun selectedTab(route: String?): String? = when (route) {
     else -> null
 }
 
+/** Home tapped while already on Home. Search is Home's own state, not a nav destination, so the
+ *  nav controller cannot leave it; HomeScreen listens here instead. */
+internal val homeReselected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
 /**
  * Tap a tab: return to it if already on the back stack, else push it. Never `popUpTo` — that is
  * what lets back-from-detail restore the previous tab's scroll position, so a bottom-nav tap must
- * preserve the same property rather than growing the stack unbounded.
+ * preserve the same property rather than growing the stack unbounded. Home tapped while on Home is
+ * passed on as [homeReselected].
  */
 private fun navigateToTab(navController: NavHostController, target: String, current: String?) {
-    if (current == target) return
+    if (current == target) {
+        if (target == Routes.HOME) homeReselected.tryEmit(Unit)
+        return
+    }
     if (!navController.popBackStack(target, inclusive = false)) navController.navigate(target)
 }
