@@ -95,7 +95,10 @@ class NewPipeResolver(private val client: OkHttpClient) : UrlScopedResolver {
             if (wallReason?.otherClientMayHelp() == true) {
                 fetchAfterWall(ref.pageUrl)?.let { return@withContext toResolved(ref, withSabrIfVisionosFallsShort(ref, it)) }
             }
-            throw mapped // the wall is the honest reason, not a retry's failure
+            if (mapped is ExtractionError.ContentUnavailable) {
+                fetchAfterRefusal(ref.pageUrl)?.let { return@withContext toResolved(ref, it) }
+            }
+            throw mapped // the first failure is the honest reason, not a retry's
         }
         toResolved(ref, withSabrIfVisionosFallsShort(ref, info))
     }

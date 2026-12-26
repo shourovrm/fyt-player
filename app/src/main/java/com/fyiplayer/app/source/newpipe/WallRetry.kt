@@ -12,8 +12,9 @@ private const val TAG = "WallRetry"
 // A wall on one request is often momentary (shared carrier IPs), so wait before asking again.
 private const val WALL_RETRY_DELAY_MS = 1_000L
 
-// resolve() and detail() hit the same wall at the same moment; the lock makes the second caller
-// find the first one's recovered entry in StreamInfoCache instead of repeating both requests.
+// resolve() and detail() hit the same wall or refusal at the same moment; the lock makes the
+// second caller find the first one's recovered entry in StreamInfoCache instead of repeating
+// both requests.
 private val wallRetryLock = Mutex()
 
 /**
@@ -45,4 +46,24 @@ internal suspend fun fetchAfterWall(pageUrl: String): StreamInfo? {
         }
     }
     return null
+}
+
+/**
+ * Second opinion on a video visionos calls unavailable: it says so about every made-for-kids video,
+ * and the extractor's own fallbacks (embedded player, Android reel) can fail too, while mweb plays
+ * it. Returns null when mweb refuses as well; the caller rethrows, since the video is then really
+ * gone. No pause first: a refusal, unlike a wall, is not momentary.
+ */
+internal suspend fun fetchAfterRefusal(pageUrl: String): StreamInfo? = wallRetryLock.withLock {
+    val startedAt = System.currentTimeMillis()
+    try {
+        // Not forced: the second caller must reuse the entry the first one just recovered.
+        NewPipeInit.withPlayerClient("mweb") { StreamInfoCache.get(pageUrl) }
+            .also { DiagLog.log(TAG, "mweb after refusal ok in ${System.currentTimeMillis() - startedAt}ms") }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DiagLog.log(TAG, "mweb after refusal failed in ${System.currentTimeMillis() - startedAt}ms: ${e::class.simpleName}")
+        null
+    }
 }

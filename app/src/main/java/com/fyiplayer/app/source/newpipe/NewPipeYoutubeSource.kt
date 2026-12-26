@@ -208,6 +208,8 @@ class NewPipeYoutubeSource(
             // listing's few fields while playback recovers.
             if (!wall.reason.otherClientMayHelp()) throw wall
             fetchAfterWall(ref.pageUrl) ?: throw wall
+        } catch (refusal: ExtractionError.ContentUnavailable) {
+            fetchAfterRefusal(ref.pageUrl) ?: throw refusal
         }
         val uploaderListing = info.uploaderUrl?.let {
             Listing(

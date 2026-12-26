@@ -2,6 +2,14 @@
 
 ## Current state
 
+2026-12-27 (debug build device-verified A059, Wi-Fi): Grizzy & the Lemmings (ou8qMEKviwg) said "This video is unavailable".
+visionos refuses made-for-kids videos, this owner disables embedding, and the Android-reel 360p that used to catch
+these failed too, so resolve ended in ContentUnavailable, a hard stop. `fetchAfterRefusal` (WallRetry.kt) now asks mweb
+once before that, for resolve AND detail: mweb ok in 0.7 s, first frame 7.5 s after opening. A really deleted video costs one
+extra request. Upstream PipePipe v5.7.1 (+2, 8c063579) has no fix for this and was NOT merged: conflict in
+YoutubeStreamExtractor, and its new exception tree (AccessRestrictedException; unknown playability status is now a plain
+ExtractionException) needs `mapNewPipeError` reworked first, or this refusal would map to Unsupported and skip the retry.
+
 2026-12-17 (debug build device-verified A059, Wi-Fi): "reconnects at 0:59" and "long-paused video never plays again" are
 one cause. Some visionos player responses carry fexp id `52227522` on every media URL; googlevideo then 403s every
 range past about the first minute (no PO token on visionos), so a resume at 10:56 403s at once. fexp `52227521` or
