@@ -81,6 +81,14 @@ class QueueMathTest {
         assertEquals((0 until 20).toSet(), a.toSet()) // a permutation, nothing dropped or duplicated
     }
 
+    @Test fun `shuffle switched on mid-queue leaves every other entry ahead of the current one`() {
+        for (seed in 0L until 20L) {
+            val order = QueueMath.shuffleOrderFrom(current = 2, size = 5, seed = seed)
+            assertEquals(2, order.first())
+            assertEquals((0 until 5).toList(), order.sorted())
+        }
+    }
+
     @Test fun `shuffle order of size zero is empty`() {
         assertEquals(emptyList<Int>(), QueueMath.shuffleOrder(0, seed = 1L))
     }

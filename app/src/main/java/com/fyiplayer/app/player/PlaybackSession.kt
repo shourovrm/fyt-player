@@ -541,6 +541,19 @@ object PlaybackSession {
      *  there is none) instead of offering it. */
     fun playContinuing(ref: VideoRef) = startQueue(listOf(ref), 0, null, atSavedPosition = true)
 
+    /** A watch page opened on [ref] while something else plays. A video of the running queue is
+     *  played inside that queue, so the rest of the list still follows it; any other video starts a
+     *  queue of its own. [returning] resumes at the saved position, see [playContinuing]. */
+    fun playForPage(ref: VideoRef, returning: Boolean) {
+        ensureInit()
+        val queuedAt = queue.indexOfFirst { it.pageUrl == ref.pageUrl }
+        if (queue.size > 1 && queuedAt >= 0) {
+            switchToItem(queuedAt, atSavedPosition = returning)
+            return
+        }
+        startQueue(listOf(ref), 0, null, atSavedPosition = returning)
+    }
+
     /** The queue a Shorts visit took the player from, and where it stopped. */
     private class ParkedQueue(val refs: List<VideoRef>, val index: Int, val title: String?, val positionMs: Long)
     private var parked: ParkedQueue? = null
@@ -737,17 +750,17 @@ object PlaybackSession {
 
     /** The user moved to [target] and its source has to be resolved: publish the move NOW, not
      *  after the async resolve in [startAt]. The queue sheet opens the target's watch page right
-     *  after playAt, and DetailScreen's entry guard replaces the whole queue with a single-item one
-     *  whenever state.current is not the page's video; the shorts pager decides its next swipe from
+     *  after playAt, and DetailScreen's entry guard starts the page's video again whenever the queue
+     *  slot in state is not that video; the shorts pager decides its next swipe from
      *  state.index, which lagged a whole resolve behind on the skip paths. firstFrameRendered goes
      *  false because the surface still shows the old item's frame until the new one lands. */
-    private fun switchToItem(target: Int) {
+    private fun switchToItem(target: Int, atSavedPosition: Boolean = false) {
         index = target
         prepared = null
         retriedIndex = null
         publishQueueState()
         _state.update { it.copy(firstFrameRendered = false, error = null) }
-        startAt(target)
+        startAt(target, atSavedPosition = atSavedPosition)
     }
 
     /** Reorders the queue: moves the item at [from] to [to]. Keeps [index] pointing at the same
@@ -1007,7 +1020,7 @@ object PlaybackSession {
     fun toggleShuffle() {
         ensureInit()
         val enabling = order == null
-        order = if (enabling) QueueMath.shuffleOrder(queue.size, seed = System.currentTimeMillis()) else null
+        order = if (enabling) QueueMath.shuffleOrderFrom(index, queue.size, seed = System.currentTimeMillis()) else null
         dropPrefetchedWindowSlot() // the old prefetch may no longer be next under the new order
         _state.update { it.copy(shuffled = enabling) }
         prefetchNext()

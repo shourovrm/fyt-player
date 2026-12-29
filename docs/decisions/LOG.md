@@ -367,3 +367,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-26 | startQueue keeps the old source while the app is hidden | an empty timeline ends the foreground service, and without it Android 15+ refuses audio focus: autoplay stayed paused
 2026-12-27 | ContentUnavailable asks mweb once before it is final | visionos + embed + reel all refuse some kids videos that mweb plays
 2026-12-27 | Home tab on Home leaves the whole search chain; Back unchanged | user asked for a straight way home
+2026-12-29 | A watch page on a queued video plays inside the queue; shuffle starts from the playing video | the queue was cut to one video or counted as finished, and autoplay took over

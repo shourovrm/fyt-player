@@ -28,6 +28,11 @@ object QueueMath {
         return order
     }
 
+    /** Shuffle switched on while [current] plays: it goes first, so every other entry is still
+     *  ahead. Left at a random place, the entries before it would never play. */
+    fun shuffleOrderFrom(current: Int, size: Int, seed: Long): List<Int> =
+        listOf(current) + (shuffleOrder(size, seed) - current)
+
     /** Inserts [atQueueIndex] into [order] at play-position [atPlayPosition], shifting every
      *  existing queue index >= [atQueueIndex] up by one. */
     fun insertOrder(order: List<Int>, atQueueIndex: Int, atPlayPosition: Int): List<Int> {

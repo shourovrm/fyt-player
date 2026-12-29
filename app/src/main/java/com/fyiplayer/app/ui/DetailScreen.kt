@@ -186,7 +186,7 @@ fun DetailScreen(
     LaunchedEffect(pageUrl) {
         val st = PlaybackSession.state.value
         if (st.queue.getOrNull(st.index)?.pageUrl != ref.pageUrl || st.error != null) {
-            if (startedOnce) PlaybackSession.playContinuing(ref) else PlaybackSession.play(listOf(ref), 0)
+            PlaybackSession.playForPage(ref, returning = startedOnce)
         }
         startedOnce = true
     }
