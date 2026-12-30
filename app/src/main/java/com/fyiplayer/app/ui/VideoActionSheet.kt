@@ -115,7 +115,6 @@ class VideoActions internal constructor(
                 },
             )
         }
-        // The picker stays open after a pick: subtitles can be added for the same video.
     }
 
     fun dismissDownloadPicker() {
@@ -194,7 +193,7 @@ fun VideoActionSheet(ref: VideoRef, onDismiss: () -> Unit) {
             state = state,
             onSelect = { option: DownloadOption -> actions.confirmDownload(option) { message -> showToast(context, message) } },
             onSubtitles = { actions.downloadSubtitles() },
-            // The card stays open after a pick (subtitles can follow), so closing it closes this sheet too.
+            // Download and Cancel both end here, so closing the card closes this sheet too.
             onDismiss = { actions.dismissDownloadPicker(); onDismiss() },
         )
     }

@@ -31,6 +31,7 @@ import com.fyiplayer.app.ui.theme.fyiExtras
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -114,9 +115,9 @@ fun DownloadQualityDialog(
 
 /**
  * The choices as a floating card in three marked sections: Video heights, Audio only, Subtitles.
- * A tap queues that choice and the card stays open, so subtitles can go with a video or audio.
- * Only one of video or audio per video: the queue keeps one row per page URL, so a second pick
- * would replace the first, and those tiles are disabled once one is queued.
+ * A tap only selects (or clears) a choice; the Download button starts everything selected.
+ * Only one of video or audio per video: the queue keeps one row per page URL, so picking one
+ * replaces the other. Subtitles can go with either, or alone.
  */
 @Composable
 private fun DownloadPickerCard(
@@ -129,8 +130,8 @@ private fun DownloadPickerCard(
     val queue = remember(context) { DownloadQueue.get(context) }
     val app = rememberFyiApp()
     val treeUri by app.prefs.downloadTreeUri.collectAsStateWithLifecycle(initialValue = null)
-    var queuedFormatId by remember { mutableStateOf<String?>(null) }
-    var subtitlesQueued by remember { mutableStateOf(false) }
+    var selected by remember(options) { mutableStateOf<DownloadOption?>(null) }
+    var subtitlesSelected by remember(options) { mutableStateOf(false) }
 
     // Sizes the card fetches itself, one HEAD probe per option that had none up front --
     // "…" until each resolves, blank if the probe itself came back empty.
@@ -143,80 +144,87 @@ private fun DownloadPickerCard(
         }
     }
     val loadingLabel = stringResource(R.string.detail_download_size_loading)
-    val queuedLabel = stringResource(R.string.download_queued)
     fun detailFor(option: DownloadOption): String? {
-        if (option.formatId == queuedFormatId) return queuedLabel
         val bytes = option.approxBytes ?: sizes[option.formatId]
         if (bytes != null) return formatBytes(bytes)
         return if (sizes.containsKey(option.formatId)) null else loadingLabel
     }
-    fun pick(option: DownloadOption) {
-        queuedFormatId = option.formatId
-        onSelect(option)
+    fun toggle(option: DownloadOption) {
+        selected = if (option == selected) null else option
+    }
+    fun download() {
+        selected?.let(onSelect)
+        if (subtitlesSelected) onSubtitles()
+        onDismiss()
     }
 
     val (audio, video) = options.partition { it.audioOnly }
     val icons = MaterialTheme.fyiExtras.icons
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(Radius.l), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.s16)) {
-                Text(stringResource(R.string.download_picker_title), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    stringResource(R.string.download_picker_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (video.isNotEmpty()) {
-                    SectionHeader(R.string.download_section_video, MaterialTheme.colorScheme.onSurface) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(Sizes.iconSmall))
+            Column(Modifier.padding(Spacing.s16)) {
+                // Only the choices scroll, so the buttons stay in reach on a short screen.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.download_picker_title), style = MaterialTheme.typography.titleLarge)
+                    if (video.isNotEmpty()) {
+                        SectionHeader(R.string.download_section_video, MaterialTheme.colorScheme.onSurface) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(Sizes.iconSmall))
+                        }
+                        TileGrid(VIDEO_TILES_PER_ROW, video) { option, cell ->
+                            ChoiceTile(
+                                label = option.label,
+                                detail = detailFor(option),
+                                selected = option == selected,
+                                onClick = { toggle(option) },
+                                labelStyle = MaterialTheme.typography.labelLarge.merge(NumeralStyle),
+                                detailStyle = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
+                                modifier = cell,
+                            )
+                        }
                     }
-                    TileGrid(VIDEO_TILES_PER_ROW, video) { option, cell ->
+                    for (option in audio) {
+                        SectionHeader(R.string.download_section_audio, icons.audio) {
+                            Text(stringResource(R.string.download_glyph_audio), color = MaterialTheme.colorScheme.surface, style = MaterialTheme.typography.labelLarge)
+                        }
                         ChoiceTile(
-                            label = option.label,
+                            label = stringResource(R.string.download_audio_best),
                             detail = detailFor(option),
-                            selected = option.formatId == queuedFormatId,
-                            enabled = queuedFormatId == null,
-                            onClick = { pick(option) },
-                            labelStyle = MaterialTheme.typography.labelLarge.merge(NumeralStyle),
+                            selected = option == selected,
+                            onClick = { toggle(option) },
                             detailStyle = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
-                            modifier = cell,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                }
-                for (option in audio) {
-                    SectionHeader(R.string.download_section_audio, icons.audio) {
-                        Text(stringResource(R.string.download_glyph_audio), color = MaterialTheme.colorScheme.surface, style = MaterialTheme.typography.labelLarge)
+                    SectionHeader(R.string.download_section_subtitles, icons.subtitles) {
+                        CaptionsGlyph(tint = MaterialTheme.colorScheme.surface, size = Sizes.controlGlyph)
                     }
                     ChoiceTile(
-                        label = stringResource(R.string.download_audio_best),
-                        detail = detailFor(option),
-                        selected = option.formatId == queuedFormatId,
-                        enabled = queuedFormatId == null,
-                        onClick = { pick(option) },
-                        detailStyle = MaterialTheme.typography.labelSmall.merge(NumeralStyle),
+                        label = stringResource(R.string.download_subtitles_srt),
+                        selected = subtitlesSelected,
+                        onClick = { subtitlesSelected = !subtitlesSelected },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    HorizontalDivider(Modifier.padding(top = Spacing.s16, bottom = Spacing.s8))
+                    Text(
+                        stringResource(
+                            R.string.download_saves_to,
+                            prettyTreeUri(treeUri, stringResource(R.string.settings_download_folder_default)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                SectionHeader(R.string.download_section_subtitles, icons.subtitles) {
-                    CaptionsGlyph(tint = MaterialTheme.colorScheme.surface, size = Sizes.iconSmall)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Spacing.s16),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
+                ) {
+                    TextButton(onClick = onDismiss, shape = ControlShape) { Text(stringResource(R.string.action_cancel)) }
+                    Button(
+                        onClick = ::download,
+                        enabled = selected != null || subtitlesSelected,
+                        shape = ControlShape,
+                    ) { Text(stringResource(R.string.action_download)) }
                 }
-                ChoiceTile(
-                    label = stringResource(R.string.download_subtitles_srt),
-                    detail = if (subtitlesQueued) queuedLabel else null,
-                    selected = subtitlesQueued,
-                    enabled = !subtitlesQueued,
-                    onClick = { subtitlesQueued = true; onSubtitles() },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                HorizontalDivider(Modifier.padding(top = Spacing.s16, bottom = Spacing.s8))
-                Text(
-                    stringResource(
-                        R.string.download_saves_to,
-                        prettyTreeUri(treeUri, stringResource(R.string.settings_download_folder_default)),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

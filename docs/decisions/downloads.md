@@ -1,6 +1,7 @@
 # Downloads: queue, stream downloader, export
 
 ## Current state
+- 2026-12-30 (device-verified A059 debug, light: select, switch, Cancel, 144p + .srt end to end): the picker only selects on a tap; Download starts everything selected and closes the card, Cancel starts nothing. Video and audio replace each other, .srt goes with either or alone. The buttons sit below the scrolling part. Replaces "stays open after a pick" below.
 - 2026-12-11 v0.4.4 (device-verified A059 debug unless noted; user picked mocks E, F, G):
   - Cause of "can't find downloads": files live in Android/data (hidden); only downloads finished after the folder was picked were copied (3 of 17). `copyMissingToFolder` now copies every finished file + every .srt missing from the folder (same name and size = done; other size = cut short, replaced) at app start, on folder change and after each download. Copy failures are logged and shown, never swallowed. Device: 14 files copied, sizes match.
   - Unfinished downloads can only be cancelled with their partial file (`CancelDownloadSheet` -> `cancelAndDelete`); "Remove from list" left an orphan .part nothing could resume (one found and deleted).
