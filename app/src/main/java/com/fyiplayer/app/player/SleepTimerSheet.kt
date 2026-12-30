@@ -226,7 +226,7 @@ fun SleepTimerGlyph(tint: Color, size: Dp = Sizes.icon) {
 /** Crescent: a disc minus a smaller disc shifted to the upper right. Hand-drawn because
  *  `material-icons-core` has no moon or bedtime glyph. */
 @Composable
-private fun MoonGlyph(tint: Color, size: Dp) {
+internal fun MoonGlyph(tint: Color, size: Dp) {
     Canvas(Modifier.size(size)) {
         val side = this.size.minDimension
         val disc = Path().apply { addOval(Rect(center, side * 0.42f)) }

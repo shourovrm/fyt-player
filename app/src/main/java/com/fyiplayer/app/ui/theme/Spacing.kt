@@ -51,11 +51,10 @@ object Sizes {
     val progressThin: Dp = 2.dp
     /** Earlier-position dot on the seek bar: between the idle (10 dp) and expanded (16 dp) thumb. */
     val resumeDot: Dp = 12.dp
-    // Autoplay switch in the player bar (YouTube-style small track with a knob).
+    // Autoplay switch in the fullscreen player bar: SquareSwitch at a smaller size.
     val switchTrackWidth: Dp = 36.dp
     val switchTrackHeight: Dp = 20.dp
-    val switchKnob: Dp = 16.dp
-    val switchGlyph: Dp = 10.dp
+    val switchKnob: Dp = 12.dp
     // Settings switch: square track, see SquareSwitch.
     val squareSwitchWidth: Dp = 48.dp
     val squareSwitchHeight: Dp = 28.dp
@@ -90,6 +89,8 @@ object Sizes {
     val aboutLogo: Dp = 72.dp
     val aboutLogoGlyph: Dp = 108.dp
     val actionButton: Dp = 56.dp
+    /** Share this app: big enough for another phone's camera at arm's length. */
+    val qrCode: Dp = 224.dp
 }
 
 /** Material shape scale. */

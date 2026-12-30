@@ -368,3 +368,6 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-27 | ContentUnavailable asks mweb once before it is final | visionos + embed + reel all refuse some kids videos that mweb plays
 2026-12-27 | Home tab on Home leaves the whole search chain; Back unchanged | user asked for a straight way home
 2026-12-29 | A watch page on a queued video plays inside the queue; shuffle starts from the playing video | the queue was cut to one video or counted as finished, and autoplay took over
+2026-12-30 | Download picker selects first, a Download button starts it | user: a tap that starts a download at once is not right
+2026-12-30 | Player ⋮ menu = quick tiles; queue bar and mini player stay separate | user's picks from the redesign mocks
+2026-12-30 | Share this app = static QR drawable + link to releases/latest | asked for by a user; a fixed URL needs no QR library

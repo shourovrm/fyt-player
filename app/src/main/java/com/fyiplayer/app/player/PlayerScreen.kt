@@ -442,14 +442,10 @@ fun PlayerScreen(
                                 .padding(4.dp),
                         ) {
                             if (onClose != null) {
-                                IconButton(onClick = onClose, modifier = Modifier.size(Sizes.touchTarget)) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close), tint = extras.onVideo)
-                                }
+                                CornerButton(Icons.Filled.Close, stringResource(R.string.action_close), onClose)
                             }
                             if (onMinimize != null) {
-                                IconButton(onClick = onMinimize, modifier = Modifier.size(Sizes.touchTarget)) {
-                                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.player_minimize), tint = extras.onVideo)
-                                }
+                                CornerButton(Icons.Filled.KeyboardArrowDown, stringResource(R.string.player_minimize), onMinimize)
                             }
                         }
                     }
@@ -471,8 +467,9 @@ fun PlayerScreen(
                     ),
                     qualitySource = state.source,
                     onOpenQuality = { interact(); showQualitySheet = true },
+                    speed = state.speed,
                     speedLabel = formatSpeed(state.speed),
-                    speedChanged = state.speed != 1f,
+                    onSetSpeed = { interact(); PlaybackSession.setSpeed(it) },
                     onOpenSpeed = { interact(); showSpeedSheet = true },
                     onOpenSleepTimer = { interact(); showSleepTimerSheet = true },
                     looping = state.repeatMode == RepeatMode.ONE,

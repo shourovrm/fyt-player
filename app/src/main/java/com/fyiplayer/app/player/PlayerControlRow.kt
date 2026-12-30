@@ -47,8 +47,9 @@ internal class PlayerControls(
     val qualityText: String,
     val qualitySource: PlaybackSource?,
     val onOpenQuality: () -> Unit,
+    val speed: Float,
     val speedLabel: String,
-    val speedChanged: Boolean,
+    val onSetSpeed: (Float) -> Unit,
     val onOpenSpeed: () -> Unit,
     val onOpenSleepTimer: () -> Unit,
     val looping: Boolean,
@@ -87,7 +88,7 @@ internal fun FullControlButtons(controls: PlayerControls) {
     ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_menu_speed), onClick = controls.onOpenSpeed) {
         // An outline marks any non-default speed. A filled pill was the brightest thing
         // on the bar (reported: "too white").
-        if (controls.speedChanged) {
+        if (controls.speed != 1f) {
             // The gap keeps this outline from touching the quality badge's outline.
             Box(Modifier.padding(horizontal = 4.dp)) { QualityBadge(controls.speedLabel) }
         } else {
@@ -125,7 +126,8 @@ internal fun FullControlButtons(controls: PlayerControls) {
 private fun CaptionsButton(controls: PlayerControls) {
     if (!controls.captionsAvailable) return
     ControlIcon(onAnchor = controls.onAnchor, description = stringResource(R.string.player_menu_captions), onClick = controls.onOpenCaptions) {
-        CaptionsGlyph(tint = MaterialTheme.fyiExtras.onVideo, size = Sizes.controlGlyph, filled = controls.captionsSelected)
+        // One size up: the CC box fills only three quarters of its square.
+        CaptionsGlyph(tint = MaterialTheme.fyiExtras.onVideo, size = Sizes.icon, filled = controls.captionsSelected)
     }
 }
 

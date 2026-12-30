@@ -78,7 +78,7 @@ as a 2-column grid. Downloads: rows, the thumbnail's progress ring pauses; remov
 
 ## Layout of the Settings page
 
-From the app-bar settings icon. Eight rows: a 24 dp white glyph on a 36 dp tile (8 dp radius)
+From the app-bar settings icon. Nine rows: a 24 dp white glyph on a 36 dp tile (8 dp radius)
 in the row's colour; bodyLarge label; only Account and About show a bodySmall state.
 A row opens its page as a sheet (titleLarge, tile, close icon). Sheet primary is the row colour
 (switches, selected segments); text stays ink. 56 dp rows, switch or trailing value; up to four
@@ -86,8 +86,8 @@ values = segmented button, more = check list; destructive rows: error text, conf
 
 ## Layout of the Player chrome
 
-Pre-redesign layout and shapes. Top right: chapters, captions, audio language as 48 dp round
-scrim buttons. Centre: previous and next 48 dp circles, play 64 dp circle. Bottom row: time,
+Top corners: close, minimise and ⋮ as 40 dp round scrim buttons. ⋮ opens a sheet: tiles for Loop,
+Autoplay and Sleep timer, a row of speeds, then Quality and Chapters rows. Centre: previous and next 48 dp circles, play 64 dp circle. Bottom row: time,
 sleep timer, speed (12 dp pill when not 1x), quality badge, autoplay, loop, fullscreen, glyphs 20 dp
 (`Sizes.controlGlyph`), 40 dp tall in portrait and centred 36 dp above the seek line; chapter name
 above the row; seek line on the video's bottom edge. Text over video is onVideo on videoScrim.

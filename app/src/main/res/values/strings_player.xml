@@ -24,13 +24,14 @@
     <!-- control-row icon descriptions: the icons draw no words, so these are what a screen reader says -->
     <string name="player_menu_quality">Quality</string>
     <string name="player_menu_more">Player settings</string>
-    <string name="player_menu_autoplay">Autoplay next video</string>
+    <string name="player_autoplay">Autoplay</string>
+    <string name="player_toggle_on">On</string>
+    <string name="player_toggle_off">Off</string>
+    <string name="player_speed_more">More</string>
     <string name="player_menu_speed">Speed</string>
     <string name="player_menu_captions">Captions</string>
-    <string name="player_loop">Loop video</string>
+    <string name="player_loop">Loop</string>
     <string name="player_loop_stop">Stop looping</string>
-    <string name="player_autoplay_on">Autoplay on</string>
-    <string name="player_autoplay_off">Autoplay off</string>
 
     <!-- sheet rows -->
     <string name="player_quality_auto">Auto</string>
@@ -95,6 +96,7 @@
     </plurals>
     <string name="sleep_timer_one_hour">1 hour</string>
     <string name="sleep_timer_end_of_video">When this video ends</string>
+    <string name="sleep_timer_video_end">Video end</string>
     <string name="sleep_timer_custom">Custom</string>
     <string name="sleep_timer_pauses_in">Pauses in %1$s</string>
     <string name="sleep_timer_pauses_at_end">Pauses when this video ends</string>
