@@ -17,6 +17,7 @@
     <string name="settings_downloads">Downloads</string>
     <string name="settings_history">History</string>
     <string name="settings_backup">Backup</string>
+    <string name="settings_share_app">Share this app</string>
     <string name="settings_about">About</string>
 
     <!-- hub summaries -->

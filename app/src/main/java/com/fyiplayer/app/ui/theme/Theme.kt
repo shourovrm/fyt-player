@@ -57,6 +57,7 @@ data class IconColours(
     val tileDownloads: Color,
     val tileHistory: Color,
     val tileBackup: Color,
+    val tileShareApp: Color,
     val tileAbout: Color,
     val onIconTile: Color,
 )
@@ -80,6 +81,7 @@ private val LightIcons = IconColours(
     tileDownloads = TileDownloads,
     tileHistory = TileHistory,
     tileBackup = TileBackup,
+    tileShareApp = TileShareApp,
     tileAbout = TileAbout,
     onIconTile = OnIconTile,
 )

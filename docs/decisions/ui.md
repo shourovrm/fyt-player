@@ -1,6 +1,7 @@
 # UI: home, search, detail tabs, library, playlists, settings, backup
 
 ## Current state
+- 2026-12-30 (emulator-verified light + dark, code read by zbarimg; asked for by a user): Settings > Share this app (`ShareAppSettings`): QR code + Copy link / Share link, all to releases/latest. The code is a static drawable (`qr_latest_release.xml`, command in its header), so no QR library. Backup's icon is a floppy (it had the share icon); the Library tab is `ExtraIcons.Library`, so the heart means Like (and subscribe on the channel page, kept by the user's earlier choice).
 - 2026-12-06 (device-verified A059 debug, light): Similar tab lists `FeedCard`s (full-width thumbnail) by default; Settings > Content > "Similar videos layout" (Cards / Compact, `Prefs.similarLayout`, shares `LayoutChoice` with Home layout in `settings/LayoutSettings.kt`). The setting toggle itself not exercised on device; dark theme not looked at.
 - 2026-11-30 (emulator-verified on a Shorts-only channel): when the selected channel tab turns out not to exist, `fallBackIfSelected` goes through `selectTab`, so the tab it lands on loads. It only changed `selected` before, and a channel with no Videos tab opened blank.
 - 2026-11-30 (emulator-verified light, 320 px wide, all three layouts): playlists in search results carry `PlaylistBadge` (list icon + "Playlist") in the thumbnail corner where a video shows its duration; shared by `ResultRow` and `VideoGridCard`. Dark theme and font scale 1.3 not looked at.

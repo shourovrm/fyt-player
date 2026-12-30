@@ -8,4 +8,11 @@
     <string name="about_last_checked">Last checked</string>
     <string name="about_clear_crash_title">Clear crash report</string>
     <string name="about_clear_playback_title">Clear playback report</string>
+
+    <!-- Share this app page -->
+    <string name="share_app_code">Download link as a QR code</string>
+    <string name="share_app_scan">Scan to download</string>
+    <string name="share_app_copy_link">Copy link</string>
+    <string name="share_app_share_link">Share link</string>
+    <string name="share_app_link_copied">Link copied</string>
 </resources>

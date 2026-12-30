@@ -141,6 +141,6 @@ private fun ReportDialog(title: String, text: String, onCopy: () -> Unit, onClea
     )
 }
 
-private fun copyToClipboard(context: Context, label: String, text: String) {
+internal fun copyToClipboard(context: Context, label: String, text: String) {
     context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(label, text))
 }

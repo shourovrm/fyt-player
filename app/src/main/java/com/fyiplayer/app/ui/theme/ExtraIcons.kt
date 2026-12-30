@@ -21,6 +21,30 @@ object ExtraIcons {
         )
     }
 
+    val Save: ImageVector by lazy {
+        icon(
+            "Save",
+            "M17,3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V7l-4,-4zM12,19c-1.66,0 -3,-1.34 " +
+                "-3,-3s1.34,-3 3,-3 3,1.34 3,3 -1.34,3 -3,3zM15,9H5V5h10v4z",
+        )
+    }
+
+    // Library tab: "video_library", solid while selected and outlined otherwise.
+    val Library: ImageVector by lazy {
+        icon(
+            "Library",
+            "M4,6H2v14c0,1.1 0.9,2 2,2h14v-2H4V6zM20,2H8c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4" +
+                "c0,-1.1 -0.9,-2 -2,-2zM12,14.5v-9l6,4.5 -6,4.5z",
+        )
+    }
+    val LibraryOutlined: ImageVector by lazy {
+        icon(
+            "LibraryOutlined",
+            "M4,6H2v14c0,1.1 0.9,2 2,2h14v-2H4V6zM20,2H8c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4" +
+                "c0,-1.1 -0.9,-2 -2,-2zM20,16H8V4h12v12zM12,5.5v9l6,-4.5 -6,-4.5z",
+        )
+    }
+
     // Home layout toggle: each glyph draws the layout it switches to.
     val LayoutCard: ImageVector by lazy {
         icon("LayoutCard", "M4,4h16c1.1,0 2,0.9 2,2v7c0,1.1 -0.9,2 -2,2H4c-1.1,0 -2,-0.9 -2,-2V6c0,-1.1 0.9,-2 2,-2z M2,18h20v2H2z")

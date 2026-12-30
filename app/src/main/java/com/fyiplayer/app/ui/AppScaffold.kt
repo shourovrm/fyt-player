@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Home
@@ -219,7 +217,7 @@ private val NAV_TABS = listOf(
         IconColours::navShorts,
     ),
     NavTab(
-        Routes.LIBRARY, R.string.shell_tab_library, Icons.Filled.Favorite, Icons.Filled.FavoriteBorder,
+        Routes.LIBRARY, R.string.shell_tab_library, ExtraIcons.Library, ExtraIcons.LibraryOutlined,
         IconColours::navLibrary,
     ),
     // material-icons-core has no outlined Download, so the same glyph serves both states.

@@ -57,6 +57,7 @@ import com.fyiplayer.app.settings.DownloadSettings
 import com.fyiplayer.app.settings.GestureSettings
 import com.fyiplayer.app.settings.HistorySettings
 import com.fyiplayer.app.settings.PlaybackSettings
+import com.fyiplayer.app.settings.ShareAppSettings
 import com.fyiplayer.app.settings.SourcesSettings
 import com.fyiplayer.app.settings.SponsorBlockSettings
 import com.fyiplayer.app.settings.VideoPageSettings
@@ -75,7 +76,8 @@ private enum class SettingsPage(@StringRes val titleRes: Int, val icon: ImageVec
     SKIPPING(R.string.settings_skipping, Icons.Filled.ArrowForward),
     DOWNLOADS(R.string.settings_downloads, ExtraIcons.Download),
     HISTORY(R.string.settings_history, ExtraIcons.History),
-    BACKUP(R.string.settings_backup, Icons.Filled.Share),
+    BACKUP(R.string.settings_backup, ExtraIcons.Save),
+    SHARE_APP(R.string.settings_share_app, Icons.Filled.Share),
     ABOUT(R.string.settings_about, Icons.Filled.Info),
 }
 
@@ -139,6 +141,7 @@ private fun SettingsPage.tileColour(): Color {
         SettingsPage.DOWNLOADS -> icons.tileDownloads
         SettingsPage.HISTORY -> icons.tileHistory
         SettingsPage.BACKUP -> icons.tileBackup
+        SettingsPage.SHARE_APP -> icons.tileShareApp
         SettingsPage.ABOUT -> icons.tileAbout
     }
 }
@@ -171,6 +174,7 @@ private fun hubSummary(page: SettingsPage): String? = when (page) {
     SettingsPage.DOWNLOADS,
     SettingsPage.HISTORY,
     SettingsPage.BACKUP,
+    SettingsPage.SHARE_APP,
     -> null
 }
 
@@ -235,6 +239,7 @@ private fun SettingsPageBody(page: SettingsPage) {
         SettingsPage.DOWNLOADS -> DownloadSettings(prefs)
         SettingsPage.HISTORY -> HistorySettings(prefs)
         SettingsPage.BACKUP -> BackupSettings()
+        SettingsPage.SHARE_APP -> ShareAppSettings()
         SettingsPage.ABOUT -> AboutSettings()
     }
 }
