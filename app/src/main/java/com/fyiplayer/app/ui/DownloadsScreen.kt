@@ -129,6 +129,11 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
     val completedKeys = completedVideos.map { it.pageUrl }
     val downloadsTitle = stringResource(R.string.downloads_title)
 
+    // The whole finished list is the queue, so auto-advance continues past the chosen video.
+    fun playFrom(ref: VideoRef) {
+        PlaybackSession.play(completedVideos, completedVideos.indexOf(ref), queueTitle = downloadsTitle)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -210,7 +215,12 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
                             selected = item.ref.pageUrl in selection,
                             selecting = selecting,
                             onClick = {
-                                if (selecting) selection = selection.toggled(item.ref.pageUrl) else onOpenDetail(item.ref)
+                                if (selecting) {
+                                    selection = selection.toggled(item.ref.pageUrl)
+                                } else {
+                                    playFrom(item.ref)
+                                    onOpenDetail(item.ref)
+                                }
                             },
                             onLongPress = { selection = selection.toggled(item.ref.pageUrl) },
                             onPause = { scope.launch { queue.pause(item.ref.pageUrl) } },
@@ -229,7 +239,7 @@ fun DownloadsScreen(onOpenDetail: (VideoRef) -> Unit) {
     menuTarget?.let { item ->
         DownloadMenuSheet(
             item = item,
-            onPlay = { PlaybackSession.play(listOf(item.ref), 0); menuTarget = null },
+            onPlay = { playFrom(item.ref); menuTarget = null },
             onOpenWithApp = { openDownloadedFile(context, item.filePath); menuTarget = null },
             onShare = { shareDownloadedFile(context, item.filePath); menuTarget = null },
             onSubtitles = {

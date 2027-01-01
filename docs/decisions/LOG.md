@@ -372,3 +372,4 @@ Append-only: `YYYY-MM-DD | decision | why`. Grep this file; do not read it whole
 2026-12-30 | Player ⋮ menu = quick tiles; queue bar and mini player stay separate | user's picks from the redesign mocks
 2026-12-30 | Share this app = static QR drawable + link to releases/latest | asked for by a user; a fixed URL needs no QR library
 2027-01-01 | AppShell owns fullscreen, not each watch page | Next, Previous and autoplay open a new page, which started out of fullscreen
+2027-01-01 | Downloads row tap queues the finished list; extends the 2026-10-28 playlist rule | user expects the next download, not a Similar video
