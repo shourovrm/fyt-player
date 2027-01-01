@@ -183,7 +183,7 @@ object PlaybackSession {
     // Page URL the user asked to stream although it is downloaded (Quality sheet). Reset by play().
     private var streamInsteadOf: String? = null
     // The current item plays from its download: rebuilds reuse its one format as-is (no height
-    // ceiling), and online captions are added to it once they arrive.
+    // ceiling), and online captions are offered beside it once they arrive.
     private var currentIsDownload = false
     private var sponsorFetchJob: Job? = null
     // Segments for the item currently at `index`. Never trusted after an item change until
@@ -987,6 +987,11 @@ object PlaybackSession {
         ensureInit()
         applyCaptionSelection(track?.languageCode)
         _state.update { it.copy(selectedCaptionLanguage = track?.languageCode) }
+        // A download's online captions are listed but not in its source yet (see [addOnlineCaptions]).
+        if (track != null && track !in currentCaptions) {
+            currentCaptions = _state.value.availableCaptions
+            rebuildCurrent(pinnedHeight(), _state.value.selectedAudioTrackId)
+        }
         if (queue.getOrNull(index)?.isShort == true) {
             captionChoiceForShorts = track?.languageCode
         } else {
@@ -1217,7 +1222,6 @@ object PlaybackSession {
             currentFormats = item.resolved.formats
             currentCaptions = item.resolved.captions
             currentIsDownload = item.downloaded
-            if (item.downloaded) addOnlineCaptions(i, ref)
             fetchSponsorSegments(i, ref)
             // A different item starts with the caption choice last made for its kind.
             val language = captionLanguageFor(captionChoiceFor(ref), orderCaptions(item.resolved.captions, item.resolved.formats))
@@ -1237,6 +1241,8 @@ object PlaybackSession {
                     videoHeight = if (resumeAtMs == null) 0 else it.videoHeight,
                 )
             }
+            // After the update above: a cached lookup answers at once, and the update would drop it.
+            if (item.downloaded) addOnlineCaptions(i, ref)
             prefetchNext()
         }
     }
@@ -1363,8 +1369,9 @@ object PlaybackSession {
     }
 
     /** A download carries at most one caption track; when online, the video's published tracks are
-     *  added beside it. Runs after playback has started, so the file plays at once; the source is
-     *  rebuilt (same position) once the tracks are known, because captions are merged into it. */
+     *  offered beside it. Runs after playback has started, so the file plays at once. They are only
+     *  listed here: merging them into the source reloads it, an audible gap, so that waits until
+     *  the user picks one (see [selectCaption]). */
     private fun addOnlineCaptions(i: Int, ref: VideoRef) {
         if (!isOnline()) return
         scope.launch {
@@ -1377,9 +1384,7 @@ object PlaybackSession {
                 return@launch
             }
             if (online.isEmpty() || i != index || !currentIsDownload || queue.getOrNull(i)?.pageUrl != ref.pageUrl) return@launch
-            currentCaptions = currentCaptions + online
-            _state.update { it.copy(availableCaptions = orderCaptions(currentCaptions, currentFormats)) }
-            rebuildCurrent(pinnedHeight(), null)
+            _state.update { it.copy(availableCaptions = orderCaptions(currentCaptions + online, currentFormats)) }
         }
     }
 
@@ -1486,7 +1491,6 @@ object PlaybackSession {
         currentFormats = item.resolved.formats
         currentCaptions = item.resolved.captions
         currentIsDownload = item.downloaded
-        if (item.downloaded) addOnlineCaptions(item.queueIndex, ref)
         clearSponsorSegments() // different item, same as startAt -- old item's segments must not carry over
         fetchSponsorSegments(item.queueIndex, ref)
         // A different item, same as startAt -- the caption choice last made for its kind.
@@ -1508,6 +1512,7 @@ object PlaybackSession {
                 videoHeight = if (resetFirstFrame) 0 else it.videoHeight,
             )
         }
+        if (item.downloaded) addOnlineCaptions(item.queueIndex, ref) // after the update, same as startAt
         prepared = null
     }
 
