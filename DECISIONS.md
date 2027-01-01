@@ -12,6 +12,7 @@ Index only. Knowledge lives in `docs/decisions/`; read the topic files your task
 - `docs/decisions/LOG.md` — append-only log; grep only
 
 ## Next
+- 2027-01-01 v0.4.10 (emulator-verified, not yet on a phone): fullscreen survives a video change, no pause at the start of a download (playback.md), Downloads rows queue the list (downloads.md). 32-bit phones on v0.2.45 or older cannot self-update (old updater takes the arm64 APK): install armeabi-v7a by hand once.
 - 2026-12-30 v0.4.9 (debug on A059): list no longer cut short by autoplay, player ⋮ tiles + CC icon (playback.md), Download button in the picker (downloads.md), Share this app (ui.md). Open: UI audit's smaller bugs (channel search rows, "No similar videos." while loading, Settings row tap, Home Shorts row margin); deleting a download leaves its folder copy.
 - 2026-12-27 v0.4.8 (debug on A059, device-verified): kids videos refused by visionos, embed and reel go mweb (extraction.md); Home tab leaves all searches at once (ui.md). Upstream extractor v5.7.1 not merged yet: conflict + new exception tree (extraction.md).
 - 2026-12-17: github + fdroid flavors, per-ABI versionCodes (x10 + ABI), fastlane metadata, GPL-3.0-or-later; F-Droid submission not yet filed (build.md).
