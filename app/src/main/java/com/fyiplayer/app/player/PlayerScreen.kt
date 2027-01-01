@@ -87,12 +87,12 @@ private fun friendlyMessage(e: ExtractionError): String = when (e) {
  * The full player: shared surface, gesture layer, HUDs, centred transport and the one-row bottom
  * chrome, driven end to end by [PlaybackSession.state]. Works both embedded (pinned atop a
  * scrollable detail page) and fullscreen — [fullscreen] only changes chrome/gesture scaling,
- * system-bar visibility and orientation, never which item is playing, so toggling it never
+ * re-hiding the system bars and orientation, never which item is playing, so toggling it never
  * interrupts playback.
  *
- * [fullscreen] is a parameter, not local state: the caller (`ui/DetailScreen.kt`) owns it because
- * it also owns the LAYOUT decision fullscreen implies (an early return to a bare full-size player,
- * skipping the rest of the page) — that can't happen from in here, one layer down.
+ * [fullscreen] is a parameter, not local state: `ui/AppShell.kt` owns it, so it
+ * outlives one watch page, and `ui/DetailScreen.kt` makes the LAYOUT decision it implies (an early
+ * return to a bare full-size player, skipping the rest of the page).
  *
  * Reads [PlaybackSession.state] straight through [collectAsState] rather than mirroring it into a
  * `LaunchedEffect`-driven copy: a queue can advance underneath a route pinned to one video, and
@@ -151,19 +151,6 @@ fun PlayerScreen(
         seekThumbs = state.current?.let { fetchSeekThumbnails(it) }
     }
 
-    // Exiting fullscreen (button, or back — handled one level up in DetailScreen, which owns the
-    // state) always tears down and rebuilds this composable at a different call site, so onDispose
-    // here is what guarantees the bars come back on every exit path, not just this one.
-    DisposableEffect(fullscreen) {
-        activity?.let { setFullscreen(it, fullscreen) }
-        onDispose {
-            activity?.let {
-                setFullscreen(it, false)
-                // The brightness gesture only exists in fullscreen, so its level ends with it.
-                clearWindowBrightness(it)
-            }
-        }
-    }
     // Portrait video must stay portrait fullscreen, not get force-landscaped into a letterbox —
     // narrows the sensor-default lock above once the decoder reports real dimensions.
     LaunchedEffect(fullscreen, state.videoWidth, state.videoHeight) {

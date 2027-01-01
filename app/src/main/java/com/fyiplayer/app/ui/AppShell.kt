@@ -6,12 +6,14 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -26,6 +28,9 @@ import com.fyiplayer.app.data.repo.PositionsRepository
 import com.fyiplayer.app.player.CaptionSize
 import com.fyiplayer.app.player.PlayerScreen
 import com.fyiplayer.app.player.PlaybackSession
+import com.fyiplayer.app.player.asActivity
+import com.fyiplayer.app.player.clearWindowBrightness
+import com.fyiplayer.app.player.setFullscreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -203,6 +208,21 @@ fun AppShell(navController: NavHostController) {
         )
     }
 
+    // One state for every watch page: Next, Previous and autoplay each open another page, and
+    // fullscreen has to carry over to it. It ends once no watch page is on top.
+    var fullscreen by remember { mutableStateOf(false) }
+    LaunchedEffect(detailOnTop) { if (!detailOnTop) fullscreen = false }
+    // Applied here and not per page: a page on its way out would undo it for the page replacing it.
+    val activity = LocalContext.current.asActivity()
+    DisposableEffect(fullscreen) {
+        if (activity != null) {
+            setFullscreen(activity, fullscreen)
+            // The brightness gesture only exists in fullscreen, so its level ends with it.
+            if (!fullscreen) clearWindowBrightness(activity)
+        }
+        onDispose {}
+    }
+
     CompositionLocalProvider(LocalPlaybackPositions provides positions) {
     NavHost(
         navController = navController,
@@ -274,11 +294,13 @@ fun AppShell(navController: NavHostController) {
             DetailScreen(
                 pageUrl = pageUrl,
                 returning = entry.arguments?.getBoolean("returning") == true,
+                fullscreen = fullscreen,
+                onFullscreenChange = { fullscreen = it },
                 onOpenDetail = { navController.openDetail(it) },
                 onOpenListing = { navController.openListing(it) },
                 onOpenShorts = { items, index -> navController.openShortsPlayer(items, index) },
                 onBack = { navController.popBackStack() },
-                playerSurface = { surfaceRef, fullscreen, onToggleFullscreen, similarSuggestion ->
+                playerSurface = { surfaceRef, onToggleFullscreen, similarSuggestion ->
                     // The forward list wins over the Similar suggestion: Next walks back down a trail
                     // the user already went up, and only then, with autoplay on, offers something new.
                     val forwardTarget = watchTrail.nextForward()

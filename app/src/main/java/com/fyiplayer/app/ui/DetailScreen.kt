@@ -105,8 +105,8 @@ import kotlin.math.roundToInt
  * flight. [playerSurface] is a slot: the live playback surface is owned by a parallel unit of
  * work and is never imported here.
  *
- * Fullscreen is owned HERE, not by the player slot: this screen is the one that knows the LAYOUT
- * fullscreen implies (skip the whole page, render only the player at full size), and a player
+ * [fullscreen] is owned by AppShell, so it carries over from one watch page to the next. This screen
+ * decides the LAYOUT it implies (skip the whole page, render only the player at full size): a player
  * composable one layer down can't make that call for its own parent. [FullscreenChrome] (same
  * package, `ui/AppScaffold.kt`) is told about it explicitly, and back exits fullscreen before it
  * ever reaches the nav back stack.
@@ -116,11 +116,13 @@ import kotlin.math.roundToInt
 fun DetailScreen(
     pageUrl: String,
     returning: Boolean,
+    fullscreen: Boolean,
+    onFullscreenChange: (Boolean) -> Unit,
     onOpenDetail: (VideoRef) -> Unit,
     onOpenListing: (Listing) -> Unit,
     onOpenShorts: (List<VideoRef>, Int) -> Unit,
     onBack: () -> Unit,
-    playerSurface: @Composable (ref: VideoRef, fullscreen: Boolean, onToggleFullscreen: () -> Unit, similarSuggestion: VideoRef?) -> Unit = { _, _, _, _ -> },
+    playerSurface: @Composable (ref: VideoRef, onToggleFullscreen: () -> Unit, similarSuggestion: VideoRef?) -> Unit = { _, _, _ -> },
 ) {
     val app = rememberFyiApp()
     val similarLayout by app.prefs.similarLayout.collectAsStateWithLifecycle(initialValue = HomeLayout.FULL_CARD)
@@ -136,9 +138,6 @@ fun DetailScreen(
     // related list and latch (similarLoadedFor), so the real related list would never load.
     val detailLoaded = tabsVm.detailLoaded
     var actionSheetRef by remember(pageUrl) { mutableStateOf<VideoRef?>(null) }
-    // NOT keyed on pageUrl: this screen's own lifetime is the right scope for it, not a per-video
-    // reset. Toggled by the player slot's own fullscreen button, or by the BackHandler below.
-    var fullscreen by remember { mutableStateOf(false) }
     // Words for the pill under the action row. The text is kept after the timer hides the pill,
     // so the fade-out still shows what was said; visibility is a separate flag for that reason.
     var actionMessage by remember { mutableStateOf<ActionMessage?>(null) }
@@ -158,7 +157,7 @@ fun DetailScreen(
     var actionRowBottomPx by remember { mutableFloatStateOf(0f) }
     val actionMessageInView by remember { derivedStateOf { actionRowBottomPx > listTopPx } }
 
-    BackHandler(enabled = fullscreen) { fullscreen = false }
+    BackHandler(enabled = fullscreen) { onFullscreenChange(false) }
     // AppScaffold reads this to drop the nav bar and its inset padding for exactly as long as
     // fullscreen lasts — restored on every exit path, including this composable leaving
     // composition outright (e.g. navigating away without explicitly toggling back first).
@@ -247,7 +246,7 @@ fun DetailScreen(
     // Similar tab's fetch lands, which leaves the player's Next disabled rather than guessing.
     val similarSuggestion = tabsVm.similarItems.firstOrNull { !it.isShort }
     if (fullscreen) {
-        playerSurface(shownRef, true, { fullscreen = false }, similarSuggestion)
+        playerSurface(shownRef, { onFullscreenChange(false) }, similarSuggestion)
         return
     }
 
@@ -262,7 +261,7 @@ fun DetailScreen(
                 // never recycled by scroll, so the player surface underneath keeps its identity.
                 val headerHeight = LocalConfiguration.current.screenWidthDp.dp * 9 / 16
                 Box(Modifier.fillMaxWidth().height(headerHeight).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    playerSurface(shownRef, false, { fullscreen = true }, similarSuggestion)
+                    playerSurface(shownRef, { onFullscreenChange(true) }, similarSuggestion)
                 }
 
                 LazyColumn(

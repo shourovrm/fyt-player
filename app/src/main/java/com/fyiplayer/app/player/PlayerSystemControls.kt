@@ -101,7 +101,7 @@ private var uprightWatcher: OrientationEventListener? = null
  * Leaving a landscape fullscreen locks portrait until the phone is held upright, as YouTube does.
  * Releasing straight to unspecified kept the screen landscape when auto-rotate was on and the
  * phone was still sideways: the 16:9 player then filled the landscape page, so fullscreen looked
- * as if it had not ended. Every non-fullscreen player calls this too, so a request fullscreen did
+ * as if it had not ended. AppShell also calls this when it starts, so a request fullscreen did
  * not make (nothing to leave, or the portrait lock already pending) is left alone.
  */
 private fun restoreOrientationAfterFullscreen(activity: Activity) {
